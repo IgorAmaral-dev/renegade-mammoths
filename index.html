@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Renegade Mammoths</title>
+<meta name="claude:search" content="Painel do clã Renegade Mammoths, de jogadores de Warframe: lista de eventos com inscrição de interesse, calendário anual com datas comemorativas e aniversários dos membros, botão para mandar parabéns no WhatsApp, sorteador de prêmios, arsenal de builds compartilhado, galeria de fotos de Fashionframe com curtidas, lista de Warframes com onde farmar e checklists dos resets diário e semanal. Visual preto com verde neon e cantos cortados de ficção científica, com o mascote de mamute do clã, parecido com um mural de guilda ou portal de time de e-sports.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Exo+2:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#050705;--pn:#0e130f;--pn2:#151d16;--ln:#24352a;--ink:#f1f5f1;--mut:#9fb0a3;--gold:#2bff3a;--teal:#d8dcd8;--pink:#ff7ab6;--lil:#a596ff;--bad:#ff6b6b;--cut:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+.card,.panel,.count div,.stage,.mi,.empty{clip-path:var(--cut);border-radius:0!important}
+.btn{box-shadow:0 0 18px rgba(43,255,58,.35);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);border-radius:0!important}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Exo 2",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Chakra Petch",sans-serif;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--ln);background:var(--pn2);padding:0 16px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.btn{background:var(--gold);color:#031a05;border-color:var(--gold);font-weight:700}
+.btn.on{background:transparent;color:var(--gold)}
+input,select,textarea{background:#0a100b;border:1px solid var(--ln);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+label{display:block;font-size:14px;color:var(--mut);margin:0 0 4px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.dono-only{display:none}body.dono .dono-only{display:block}
+.muted{color:var(--mut)}.small{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="adapter.js"></script>
+</head>
+<body>
+
+<style>
+header{position:relative;overflow:hidden;background:radial-gradient(70% 90% at 20% 40%,rgba(43,255,58,.16),transparent 70%),linear-gradient(180deg,#0b120c,var(--bg));border-bottom:2px solid var(--gold);box-shadow:0 2px 24px rgba(43,255,58,.25)}
+header::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 46px,rgba(43,255,58,.05) 46px 47px);pointer-events:none}
+.top{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:18px;flex-wrap:wrap}
+.logo{font-family:"Chakra Petch";font-weight:700;font-size:20px;letter-spacing:.02em}
+.logo b{color:var(--gold);text-shadow:0 0 12px rgba(43,255,58,.6)}
+#quem{font-size:14px;color:var(--mut)}
+.hero{position:relative;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:28px;padding:20px 0 36px;align-items:center}
+.mascote{width:100%;max-width:460px;height:auto;display:block;margin:0 auto;filter:drop-shadow(0 0 28px rgba(43,255,58,.35))}
+.hero h1{font-size:clamp(32px,5.5vw,52px);color:var(--ink)}
+.kick{color:var(--gold);font-weight:700;margin-bottom:8px;text-shadow:0 0 10px rgba(43,255,58,.5)}
+.cd{margin-top:20px;max-width:460px}
+#bday{display:none;margin-top:16px;padding:12px 14px;background:rgba(255,122,182,.12);border:1px solid var(--pink);clip-path:var(--cut)}
+#bday.on{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#bday b{color:var(--pink)}
+.wa{background:#25d366;color:#04210f;border-color:#25d366;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+#hData{color:var(--gold);font-size:18px;margin:12px 0 4px}
+#hDesc{color:var(--mut);max-width:60ch;margin:0 0 18px}
+.count{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.count div{background:rgba(14,22,15,.85);border:1px solid var(--ln);border-radius:14px;padding:16px 8px;text-align:center}
+.count b{display:block;font-family:"Chakra Petch";font-size:clamp(32px,6vw,48px);color:var(--gold);line-height:1}
+.count span{font-size:14px;color:var(--mut)}
+#hInsc{margin-top:12px;font-size:14px;color:var(--mut);text-align:center}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+nav{position:sticky;top:0;z-index:5;background:rgba(10,14,23,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--ln)}
+nav .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+nav a{flex:none;color:var(--mut);text-decoration:none;padding:10px 14px;border-radius:10px;font-weight:600;min-height:44px;display:flex;align-items:center}
+nav a.at{background:var(--pn2);color:var(--gold)}
+</style>
+<header>
+  <div class="wrap top">
+    <div class="logo">Renegade <b>Mammoths</b> · clã de Warframe</div>
+    <div id="quem">Conectando…</div>
+  </div>
+  <div class="wrap hero">
+    <img class="mascote" src="logo.webp" alt="Logo do clã The Renegade Mammoth: mamute com olhos verdes neon" width="640" height="487">
+    <div>
+      <div class="kick">Próximo evento Renegade Mammoths</div>
+      <h1 id="hTit">Carregando eventos…</h1>
+      <div id="hData"></div>
+      <p id="hDesc"></p>
+      <button class="btn" id="hBtn" hidden>Tenho interesse</button>
+      <div class="cd">
+        <div class="count"><div><b id="cD">–</b><span>dias</span></div><div><b id="cH">–</b><span>horas</span></div><div><b id="cM">–</b><span>min</span></div></div>
+        <div id="hInsc"></div>
+      </div>
+      <div id="bday"><span>🎂 Hoje é aniversário de <b id="bdNomes"></b>!</span><a class="wa" id="bdWa" href="https://wa.me/" target="_blank" rel="noopener">Mandar parabéns no grupo</a></div>
+    </div>
+  </div>
+</header>
+<nav><div class="wrap">
+  <a href="#eventos" data-t="eventos">Eventos</a>
+  <a href="#calendario" data-t="calendario">Calendário</a>
+  <a href="#aniversarios" data-t="aniversarios">Aniversários</a>
+  <a href="#sorteio" data-t="sorteio">Sorteio</a>
+  <a href="#arsenal" data-t="arsenal">Arsenal</a>
+  <a href="#fashion" data-t="fashion">Fashionframe</a>
+  <a href="#warframes" data-t="warframes">Warframes</a>
+  <a href="#diario" data-t="diario">Reset diário</a>
+  <a href="#semanal" data-t="semanal">Reset semanal</a>
+  <a href="#perfil" data-t="perfil">Meu perfil</a>
+  <a href="#ajuda" data-t="ajuda">❓ Como usar</a>
+</div></nav>
+
+<style>
+main{padding:28px 0 60px}
+section.tab{display:none}section.tab.at{display:block}
+.h2row{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.h2row h2{font-size:30px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:18px}
+.card h3{font-size:22px;margin-bottom:4px}
+.ev-d{color:var(--gold);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.chip{background:var(--pn2);border:1px solid var(--ln);border-radius:99px;padding:4px 10px;font-size:14px;display:inline-flex;gap:6px;align-items:center}
+.chip button{min-height:0;padding:0 4px;border:0;background:none;color:var(--bad)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 160px}
+.form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));align-items:end}
+.form .full{grid-column:1/-1}
+.past{opacity:.55}
+.panel{background:linear-gradient(180deg,var(--pn2),var(--pn));border:1px solid var(--ln);border-radius:16px;padding:18px;margin-bottom:20px}
+.panel h3{font-size:20px;margin-bottom:12px;color:var(--gold)}
+.empty{border:1px dashed var(--ln);border-radius:16px;padding:28px;text-align:center;color:var(--mut)}
+</style>
+<main class="wrap">
+<section class="tab" id="t-eventos">
+  <div class="h2row"><h2>Eventos Renegade Mammoths</h2><span class="muted small">Marque interesse nos que você vai participar</span></div>
+  <div class="panel dono-only">
+    <h3>Criar evento (só o líder vê isso)</h3>
+    <form id="fEv" class="form">
+      <div class="full"><label for="evTit">Nome do evento</label><input id="evTit" required maxlength="80" placeholder="Ex.: Fashionframe natalino"></div>
+      <div><label for="evData">Data</label><input id="evData" type="date" required></div>
+      <div><label for="evHora">Horário</label><input id="evHora" type="time" value="20:00"></div>
+      <div class="full"><label for="evDesc">Descrição</label><textarea id="evDesc" rows="2" maxlength="500" placeholder="O que vai rolar, regras, premiação…"></textarea></div>
+      <div><button class="btn" type="submit">Criar evento</button></div>
+    </form>
+  </div>
+  <div id="evList" class="grid"></div>
+</section>
+
+<style>
+.cal-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.cal-head h3{flex:1;text-align:center;font-size:24px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .dw{text-align:center;font-size:13px;color:var(--mut);padding:4px 0}
+.cal .d{background:var(--pn);border:1px solid var(--ln);border-radius:10px;min-height:64px;padding:6px;font-size:14px;position:relative}
+.cal .d.out{background:none;border-color:transparent}
+.cal .d.hj{border-color:var(--gold)}
+.dots{display:flex;gap:3px;flex-wrap:wrap;margin-top:4px}
+.dot{width:8px;height:8px;border-radius:50%}
+.e-ev{background:var(--teal)}.e-an{background:var(--pink)}.e-dt{background:var(--gold)}.e-fe{background:var(--lil)}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin:12px 0}
+.leg span{display:inline-flex;gap:6px;align-items:center}
+.mlist{display:grid;gap:8px;margin-top:16px}
+.mi{display:flex;gap:12px;align-items:center;background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:10px 14px}
+.mi .n{font-family:"Chakra Petch";font-weight:700;font-size:20px;width:2.2em;text-align:center;color:var(--gold)}
+@media(max-width:600px){.cal .d{min-height:48px;padding:4px;font-size:13px}}
+</style>
+<section class="tab" id="t-calendario">
+  <div class="h2row"><h2>Calendário</h2><span class="muted small">Eventos, aniversários e datas do ano</span></div>
+  <div class="cal-head">
+    <button id="mPrev" aria-label="Mês anterior">‹</button>
+    <h3 id="mTit"></h3>
+    <button id="mNext" aria-label="Próximo mês">›</button>
+  </div>
+  <div class="cal" id="cal"></div>
+  <div class="leg"><span><i class="dot e-ev"></i>Evento do clã</span><span><i class="dot e-an"></i>Aniversário</span><span><i class="dot e-dt"></i>Data comemorativa</span><span><i class="dot e-fe"></i>Feriado</span></div>
+  <div class="mlist" id="mList"></div>
+</section>
+
+<section class="tab" id="t-aniversarios">
+  <div class="h2row"><h2>Aniversários</h2><span class="muted small">Cadastre o seu em “Meu perfil”</span></div>
+  <div class="panel">
+    <h3>Mensagem de parabéns pro WhatsApp</h3>
+    <p class="muted small" style="margin-top:0">Use {nome} onde entra o nick. No dia do aniversário, clique em “Parabéns no WhatsApp”, escolha o grupo do clã e envie.</p>
+    <label for="waMsg">Texto da mensagem</label>
+    <textarea id="waMsg" rows="4"></textarea>
+  </div>
+  <div id="anList" class="mlist"></div>
+</section>
+
+<style>
+.sort{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px}
+@media(max-width:760px){.sort{grid-template-columns:minmax(0,1fr)}}
+.stage{background:radial-gradient(circle at 50% 30%,#1f3550,var(--pn) 70%);border:1px solid var(--ln);border-radius:18px;min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+#roll{font-family:"Chakra Petch";font-weight:700;font-size:clamp(30px,6vw,50px);color:var(--gold);min-height:1.2em}
+#wins{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+#wins .chip{background:var(--gold);color:#1a1405;border-color:var(--gold);font-weight:600;font-size:16px;padding:6px 14px}
+.hist{margin-top:20px;display:grid;gap:8px}
+</style>
+<section class="tab" id="t-sorteio">
+  <div class="h2row"><h2>Sorteio</h2><span class="muted small">Sorteio justo, sem repetir ganhador</span></div>
+  <div class="sort">
+    <div class="panel">
+      <h3>Configurar</h3>
+      <div class="form">
+        <div class="full"><label for="sFonte">Quem participa</label><select id="sFonte"></select></div>
+        <div class="full" id="sManualBox" hidden><label for="sManual">Nomes (um por linha)</label><textarea id="sManual" rows="5"></textarea></div>
+        <div><label for="sQtd">Quantos ganhadores</label><input id="sQtd" type="number" min="1" max="50" value="1"></div>
+        <div class="full"><label for="sPremio">Prêmio (opcional)</label><input id="sPremio" maxlength="80" placeholder="Ex.: 50 platinas"></div>
+        <div class="full muted small" id="sInfo"></div>
+        <div class="full"><button class="btn" id="sGo" style="width:100%">Sortear!</button></div>
+      </div>
+    </div>
+    <div>
+      <div class="stage"><div class="muted small" id="sLabel">Aperte “Sortear!” pra começar</div><div id="roll"></div><div id="wins"></div>
+        <button id="sSave" class="dono-only" style="margin-top:16px" hidden>Salvar no histórico</button></div>
+      <h3 style="margin-top:22px;font-size:20px">Histórico de sorteios</h3>
+      <div class="hist" id="hist"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.tools input[type=search]{flex:1 1 220px;width:auto}
+.pill{min-height:40px;padding:0 14px;border-radius:99px!important;font-size:14px}
+.pill.on{background:var(--gold);color:#031a05;border-color:var(--gold);font-weight:700}
+.blist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
+.bc{background:var(--pn);border:1px solid var(--ln);clip-path:var(--cut);display:flex;flex-direction:column}
+.bc .bh{padding:14px 16px 10px;background:linear-gradient(135deg,rgba(43,255,58,.14),transparent 60%);border-bottom:1px solid var(--ln)}
+.bc .bh h3{font-size:20px}
+.bc .by{font-size:13px;color:var(--gold)}
+.tg{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px 0}
+.tg span{font-size:12px;padding:2px 8px;border:1px solid var(--ln);border-radius:99px;color:var(--mut)}
+.tg .ty{color:var(--gold);border-color:rgba(43,255,58,.4)}
+.bb{padding:12px 16px;display:grid;gap:10px;flex:1}
+.mods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.sp{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mod{position:relative;min-height:46px;padding:6px;font-size:12px;line-height:1.2;background:#0a0f0b;border:1px solid var(--ln);display:flex;flex-direction:column;justify-content:space-between}
+.mod .mn{font-weight:600;overflow-wrap:anywhere}
+.mod .mm{display:flex;justify-content:space-between;color:var(--mut);font-size:11px}
+.mod.vz{opacity:.35;border-style:dashed}
+.mod .lb{position:absolute;top:-8px;left:6px;font-size:10px;background:var(--pn);padding:0 4px;color:var(--gold)}
+.r-common{border-color:#b07a4a}.r-uncommon{border-color:#c9ccd6}.r-rare{border-color:#e3c26a}.r-legendary{border-color:#fff;box-shadow:0 0 8px #ffffff33}.r-primed{border-color:#e9e0ff;box-shadow:0 0 8px #c8b8ff44}.r-galv{border-color:#7fc4ff}.r-riven{border-color:#b07cff;box-shadow:0 0 8px #b07cff44}
+.pol{font-weight:700}
+.arc{display:inline-block;font-size:12px;padding:4px 8px;margin:0 4px 4px 0;border:1px solid rgba(43,255,58,.35);color:#c9ffcd}
+.shd{display:inline-block;width:18px;height:18px;transform:rotate(45deg);margin:4px 6px;border:1px solid #ffffff33}
+.nt{font-size:14px;color:#cfd8d1;white-space:pre-wrap;background:#0a0f0b;padding:8px 10px;border:1px solid var(--ln)}
+.ba{display:flex;gap:6px;padding:0 16px 16px;flex-wrap:wrap}.ba button{flex:1 1 80px;font-size:14px;padding:0 8px}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px;z-index:20}
+.dlg.open{display:flex}
+.sheet{background:var(--pn);border:1px solid var(--gold);clip-path:var(--cut);width:min(860px,100%);padding:20px}
+.sheet h2{font-size:24px;color:var(--gold);margin-bottom:14px}
+.sheet fieldset{border:1px solid var(--ln);padding:10px 12px 12px;margin:14px 0 0}
+.sheet legend{color:var(--gold);font-size:14px;padding:0 6px}
+.me{display:grid;grid-template-columns:24px minmax(0,1fr) 120px 120px 70px;gap:6px;align-items:center;margin-top:6px}
+.me .n{font-size:12px;color:var(--mut);text-align:right}
+.me input,.me select{min-height:40px;padding:6px 8px;font-size:15px}
+@media(max-width:640px){.me{grid-template-columns:20px minmax(0,1fr) 96px}.me .rk,.me .rr{display:none}}
+.ft{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.loadout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.lt{min-height:58px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:6px 10px;border-radius:0!important;background:#0a0f0b;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.lt small{font-size:11px;color:var(--mut)}.lt b{font-size:14px;overflow-wrap:anywhere}.lt .fm{font-size:11px;color:var(--gold)}
+.lt.vz{opacity:.4}.lt.ex{border-color:rgba(43,255,58,.55)}.lt.ex small{color:var(--gold)}
+.lt:hover{border-color:var(--gold)}
+.stabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 4px;border-bottom:1px solid var(--ln);padding-bottom:10px}
+.stabs button{min-height:40px;padding:0 12px;border-radius:99px!important;font-size:14px}
+.stabs button.on{background:var(--gold);color:#031a05;border-color:var(--gold);font-weight:700}
+.stabs button.ex{border-style:dashed;border-color:rgba(43,255,58,.6)}.stabs button.ex.on{border-style:solid}
+.spanel{display:none}.spanel.on{display:block}
+.fstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.fstats div{background:var(--pn);border:1px solid var(--ln);clip-path:var(--cut);padding:12px}
+.fstats b{display:block;font-family:"Chakra Petch";font-size:28px;color:var(--gold);line-height:1.1}
+.fstats span{font-size:13px;color:var(--mut)}
+.bar{height:8px;background:var(--pn2);margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.fc{background:var(--pn);border:1px solid var(--ln);border-left:4px solid var(--ln);padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:start}
+.fc.s1{border-left-color:#d8dcd8}.fc.s2{border-left-color:var(--gold);background:linear-gradient(135deg,rgba(43,255,58,.1),var(--pn) 60%)}
+.fc h3{font-size:18px}.fc .k{font-size:12px;color:var(--mut)}
+.fst{min-height:40px;padding:0 12px;border-radius:99px!important;font-size:14px;font-weight:700;white-space:nowrap}
+.fc.s1 .fst{border-color:#d8dcd8}.fc.s2 .fst{background:var(--gold);color:#031a05;border-color:var(--gold)}
+.fsrc{grid-column:1/-1;font-size:14px;color:#cfd8d1;display:grid;gap:3px}.fsrc b{color:var(--gold);font-weight:600}
+.vt{font-size:11px;padding:1px 7px;border-radius:99px;border:1px solid var(--ln);margin-left:6px}
+.vt.on{border-color:var(--gold);color:var(--gold)}.vt.off{border-color:#7a2b2b;color:#ff9c9c}
+.rhead{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:end;margin-bottom:12px}
+@media(max-width:720px){.rhead{grid-template-columns:minmax(0,1fr)}}
+.clock{background:var(--pn);border:1px solid var(--ln);clip-path:var(--cut);padding:14px 16px}
+.clock small{color:var(--mut);font-size:14px}
+.big{font-family:"Chakra Petch";font-weight:700;font-size:clamp(26px,4.5vw,38px);color:var(--gold);line-height:1.15;text-shadow:0 0 14px rgba(43,255,58,.4)}
+.prog{display:flex;justify-content:space-between;font-size:14px;color:var(--mut);margin-top:6px}
+.wsec{margin-top:22px}
+.wsec h3.st{font-size:22px;display:flex;gap:12px;align-items:baseline;border-bottom:1px solid var(--ln);padding-bottom:6px}
+.wsec h3.st span{font-family:"Exo 2";font-size:14px;color:var(--mut)}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px;margin-top:12px}
+.wc{background:var(--pn);border:1px solid var(--ln);clip-path:var(--cut);padding:14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:start}
+.wc.done{opacity:.55;border-color:var(--gold)}.wc.done h4{text-decoration:line-through}
+.wc.hid{display:none}.wedit .wc.hid{display:grid;opacity:.35;border-style:dashed}
+.ck{width:44px;height:44px;padding:0;border:2px solid var(--gold);background:transparent;color:var(--gold);font-weight:700}
+.wc.done .ck{background:var(--gold);color:#031a05}
+.wc h4{margin:0;font-size:17px;padding-top:2px}
+.wc p{margin:2px 0 0;color:var(--mut);font-size:14px;grid-column:2}
+.where{font-size:13px;color:#d8dcd8;grid-column:2}
+.cnt{grid-column:1/-1;display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.cnt button{width:44px;padding:0;font-size:20px;font-weight:700}.cnt b{font-family:"Chakra Petch";font-size:20px;min-width:3em;text-align:center}
+.pips{display:flex;gap:4px;flex-wrap:wrap}.pips i{width:13px;height:13px;border:1px solid var(--gold)}.pips i.f{background:var(--gold)}
+.subs{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.subs button{min-height:36px;padding:4px 12px;border-radius:18px;font-size:14px}.subs button.f{background:var(--gold);color:#031a05;border-color:var(--gold)}
+.ed{display:none;grid-column:1/-1;gap:8px;margin-top:8px}.wedit .ed,.ed.sem{display:flex}
+.wadd{margin-top:20px}
+.wadd form{background:var(--pn);border:1px dashed var(--gold);padding:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,130px) auto;gap:10px}
+@media(max-width:720px){.wadd form{grid-template-columns:minmax(0,1fr)}}
+#t-semanal .wadd{display:none}#t-semanal.wedit .wadd{display:block}
+</style>
+<section class="tab" id="t-arsenal">
+  <div class="h2row"><h2>Arsenal do clã</h2><button class="btn" id="bNew">+ Nova build</button></div>
+  <p class="muted" style="margin-top:-6px">Poste suas builds pra galera ver e copie as dos outros pro seu arsenal.</p>
+  <div class="tools">
+    <input type="search" id="bq" placeholder="Buscar build, frame, mod ou autor" aria-label="Buscar build">
+    <select id="bsort" style="width:auto"><option value="new">Mais recentes</option><option value="name">Nome A–Z</option></select>
+  </div>
+  <div class="tools" id="bfil"></div>
+  <div class="blist" id="blist"></div>
+</section>
+
+<style>
+.fgal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px}
+.fpost{margin:0;background:var(--pn);border:1px solid var(--ln);clip-path:var(--cut);display:flex;flex-direction:column}
+.fimg{padding:0;border:0;border-radius:0!important;background:#000;display:block;aspect-ratio:4/5;overflow:hidden;min-height:0}
+.fimg img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+.fimg:hover img{transform:scale(1.03)}
+.fpost figcaption{padding:12px 14px;display:grid;gap:6px}
+.fmeta{display:flex;flex-direction:column}.fmeta b{font-family:"Chakra Petch";font-size:18px}
+.by{font-size:13px;color:var(--gold)}
+.fpost p{margin:0;font-size:14px;color:#cfd8d1}
+.fact{display:flex;gap:8px;align-items:center}
+.like{min-height:40px;border-radius:99px!important;font-weight:700}
+.like.on{border-color:var(--pink);color:var(--pink)}
+.fdel{min-height:40px;margin-left:auto;color:var(--bad);font-size:14px}
+#fPrev{min-height:160px;display:flex;align-items:center;justify-content:center;border:1px dashed var(--ln);margin-top:10px;background:#0a0f0b}
+#fPrev img{max-width:100%;max-height:320px;display:block}
+#flb .sheet{width:min(1000px,100%);padding:12px}
+#fBig img{width:100%;height:auto;display:block;max-height:80vh;object-fit:contain}
+#fBigCap{margin:10px 4px 0;color:var(--mut)}
+</style>
+<section class="tab" id="t-fashion">
+  <div class="h2row"><h2>Fashionframe</h2><button class="btn" id="fNew" hidden>+ Postar foto</button></div>
+  <p class="muted" style="margin-top:-6px">Mostre seu Tenno mais estiloso e curta o visual da galera. ❤️</p>
+  <p class="muted small" id="fAviso" hidden></p>
+  <div class="tools" id="ffil"></div>
+  <div class="fgal" id="fgal"></div>
+</section>
+<div class="dlg" id="fdlg"><div class="sheet">
+  <h2>Postar foto de Fashionframe</h2>
+  <form id="fForm" class="form">
+    <div class="full"><label for="fFile">Foto (print do jogo)</label><input id="fFile" type="file" accept="image/*"></div>
+    <div class="full" id="fPrev"><span class="muted">Nenhuma foto escolhida</span></div>
+    <div class="full"><label for="fFrame">Qual frame?</label><input id="fFrame" maxlength="60" placeholder="Ex.: Saryn Prime"></div>
+    <div class="full"><label for="fLeg">Legenda (opcional)</label><textarea id="fLeg" rows="2" maxlength="300" placeholder="Ex.: Visual natalino com a skin Deluxe 🎄"></textarea></div>
+    <div class="full ft" style="margin-top:0"><button type="button" id="fCancel">Cancelar</button><button class="btn" id="fSend" type="submit">Postar foto</button></div>
+  </form>
+  <p class="muted small">A foto é diminuída automaticamente pra caber no plano grátis.</p>
+</div></div>
+<div class="dlg" id="flb"><div class="sheet"><div id="fBig"></div><p id="fBigCap"></p><div class="ft"><button id="fBigX">Fechar</button></div></div></div>
+
+<section class="tab" id="t-warframes">
+  <div class="h2row"><h2>Warframes</h2><span class="muted small">Toque no botão: Falta → Farmando → Tenho</span></div>
+  <div class="fstats" id="fstats"></div>
+  <div class="tools">
+    <input type="search" id="fq" placeholder="Buscar frame ou lugar (ex.: Saryn, Deimos)" aria-label="Buscar frame">
+  </div>
+  <div class="tools" id="fkind"></div>
+  <div class="fgrid" id="fgrid"></div>
+  <p class="muted small" style="margin-top:16px">Onde farma conferido no Warframe Wiki e em guias de dez/2026. Primes vaultados saem das fendas e só voltam pela Varzia (Prime Resurgence) ou trocando com players. A rotação muda, então confere no jogo.</p>
+</section>
+
+<section class="tab" id="t-diario">
+  <div class="rhead">
+    <div><h2 style="font-size:30px">Reset diário</h2><p class="muted">O dia vira às 00:00 UTC (21h em Brasília). Sortie e alertas de sindicato viram em outro horário. Cada item desmarca sozinho no reset dele.</p></div>
+    <div class="clock"><small>Próximo reset diário em</small><div class="big" id="dcd">—</div><small id="dwhen"></small><div class="bar"><i id="dpbar"></i></div><div class="prog"><span id="dptxt"></span><span id="dppct"></span></div><small id="dsort" style="display:block;margin-top:6px;color:var(--gold)"></small></div>
+  </div>
+  <div class="tools"><button class="pill on" id="dAllB">Tudo</button><button class="pill" id="dTodo">Falta fazer</button><button class="pill" id="dReset">Zerar dia agora</button></div>
+  <div id="dmain"></div>
+  <div class="wadd"><form id="dAdd"><input id="dName" placeholder="Adicionar algo diário" required aria-label="Nome"><input id="dNote" placeholder="Nota (opcional)" aria-label="Nota"><input id="dMax" type="number" min="1" max="99" placeholder="Contador" aria-label="Contador"><button class="btn" type="submit">Adicionar</button></form></div>
+</section>
+
+<section class="tab" id="t-semanal">
+  <div class="rhead">
+    <div><h2 style="font-size:30px">Reset semanal</h2><p class="muted">Tudo que renova toda segunda às 00:00 UTC (domingo 21h em Brasília). Marque o que já fez: quando a semana vira, desmarca sozinho.</p></div>
+    <div class="clock"><small>Próximo reset em</small><div class="big" id="wcd">—</div><small id="wwhen"></small><div class="bar"><i id="wpbar"></i></div><div class="prog"><span id="wptxt"></span><span id="wppct"></span></div></div>
+  </div>
+  <div class="tools"><button class="pill on" id="wAll">Tudo</button><button class="pill" id="wTodo">Falta fazer</button><button class="pill" id="wEdit">Editar lista</button><button class="pill" id="wReset">Zerar semana agora</button></div>
+  <div id="wmain"></div>
+  <div class="wadd"><form id="wAdd"><input id="aName" placeholder="Nome (ex.: farm de Kullervo)" required aria-label="Nome"><input id="aNote" placeholder="Nota (opcional)" aria-label="Nota"><input id="aMax" type="number" min="1" max="99" placeholder="Contador" aria-label="Contador"><button class="btn" type="submit">Adicionar</button></form></div>
+  <p class="muted small" style="margin-top:20px">Suas marcações de Warframes e resets ficam salvas na sua conta (e neste navegador). Cada um tem as suas.</p>
+</section>
+
+<div class="dlg" id="bdlg"><div class="sheet" id="bsheet"></div></div>
+
+<style>
+.hw{max-width:860px}
+.hs{background:var(--pn);border:1px solid var(--ln);clip-path:var(--cut);padding:18px 20px;margin-top:14px}
+.hs h3{font-size:22px;color:var(--gold);margin-bottom:10px}
+.hs ol{margin:0;padding-left:24px;display:grid;gap:8px;font-size:16px;line-height:1.5}
+.hs li b{color:var(--gold)}
+.hs p{margin:10px 0 0;color:var(--mut);font-size:15px}
+.hs .go{margin-top:14px;display:inline-flex;align-items:center;text-decoration:none;min-height:44px;padding:0 18px;border:1px solid var(--gold)}
+html{scroll-padding-top:80px}
+.hidx{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px}
+.hidx a{color:var(--ink);text-decoration:none;border:1px solid var(--ln);border-radius:99px;padding:8px 14px;font-size:14px;min-height:40px;display:inline-flex;align-items:center}
+.hidx a:hover{border-color:var(--gold);color:var(--gold)}
+#wel .sheet{width:min(560px,100%)}
+#wel ol{padding-left:22px;display:grid;gap:8px;line-height:1.5}
+#wel li b{color:var(--gold)}
+</style>
+<section class="tab" id="t-ajuda"><div class="hw">
+  <div class="h2row"><h2>Como usar o painel</h2></div>
+  <p class="muted" style="margin-top:-6px">Calma que é fácil! Leia só a parte do que você quer usar. Clique num assunto pra pular direto pra ele:</p>
+  <div class="hidx">
+    <a href="#h-comeco">Primeiro passo</a><a href="#h-eventos">Eventos</a><a href="#h-cal">Calendário</a><a href="#h-aniv">Aniversários</a><a href="#h-sorteio">Sorteio</a><a href="#h-arsenal">Arsenal</a><a href="#h-fashion">Fashionframe</a><a href="#h-frames">Warframes</a><a href="#h-resets">Resets</a><a href="#h-duvidas">Dúvidas</a>
+  </div>
+
+  <div class="hs" id="h-comeco"><h3>1. Primeiro passo: seu perfil</h3><ol>
+    <li>No canto de cima, clique em <b>Entrar com Google</b> e escolha sua conta. Só precisa fazer isso uma vez.</li>
+    <li>Lá em cima tem uma fileira de botões: <b>Eventos</b>, <b>Calendário</b>, <b>Arsenal</b>… Clique num deles pra trocar de tela.</li>
+    <li>Clique em <b>Meu perfil</b>.</li>
+    <li>Escreva o seu <b>nick do Warframe</b>.</li>
+    <li>Se quiser, escolha o <b>dia</b> e o <b>mês</b> do seu aniversário. É opcional e não pede o ano.</li>
+    <li>Clique em <b>Salvar</b>. Pronto! Sem o nick você não consegue se inscrever nem postar build.</li>
+  </ol><a class="btn go" href="#perfil">Ir pro Meu perfil</a></div>
+
+  <div class="hs" id="h-eventos"><h3>2. Eventos: se inscrever</h3><ol>
+    <li>No topo do painel aparece sempre o <b>próximo evento</b>, com a contagem regressiva.</li>
+    <li>Na aba <b>Eventos</b> ficam todos os eventos do clã, com data, horário e o que vai rolar.</li>
+    <li>Vai participar? Clique em <b>Tenho interesse</b>. O botão muda pra <b>Interesse marcado ✓</b> e seu nick aparece na lista.</li>
+    <li>Mudou de ideia? Clique de novo no botão e sua inscrição sai.</li>
+  </ol><p>Só quem marca interesse entra nos sorteios e nos presentes dos eventos. 😉</p><a class="btn go" href="#eventos">Ir pros Eventos</a></div>
+
+  <div class="hs" id="h-cal"><h3>3. Calendário</h3><ol>
+    <li>Mostra o mês inteiro. Use as setas <b>‹</b> e <b>›</b> pra mudar de mês.</li>
+    <li>As bolinhas coloridas nos dias mostram o que tem: <b style="color:var(--teal)">cinza</b> = evento do clã, <b style="color:var(--pink)">rosa</b> = aniversário, <b>verde</b> = data comemorativa, <b style="color:var(--lil)">roxo</b> = feriado.</li>
+    <li>Embaixo do calendário aparece a lista de tudo que tem no mês, por escrito.</li>
+  </ol><a class="btn go" href="#calendario">Ir pro Calendário</a></div>
+
+  <div class="hs" id="h-aniv"><h3>4. Aniversários</h3><ol>
+    <li>Mostra o aniversário de todo mundo, começando por quem faz primeiro.</li>
+    <li>No dia, aparece <b>“É hoje! 🎂”</b> e um aviso rosa no topo do painel.</li>
+    <li>Clique em <b>Mandar parabéns no grupo</b>: o WhatsApp abre com a mensagem pronta. Escolha o grupo do clã e envie.</li>
+  </ol><a class="btn go" href="#aniversarios">Ir pros Aniversários</a></div>
+
+  <div class="hs" id="h-sorteio"><h3>5. Sorteio</h3><ol>
+    <li>Em <b>Quem participa</b>, escolha os inscritos de um evento, todos os membros ou uma lista que você mesmo digita.</li>
+    <li>Escolha <b>quantos ganhadores</b> e, se quiser, escreva o prêmio.</li>
+    <li>Clique em <b>Sortear!</b> e veja os nomes rodando até parar no ganhador. Ninguém ganha duas vezes no mesmo sorteio.</li>
+    <li>Embaixo fica o <b>histórico</b> com os sorteios que o líder salvou.</li>
+  </ol><a class="btn go" href="#sorteio">Ir pro Sorteio</a></div>
+
+  <div class="hs" id="h-arsenal"><h3>6. Arsenal: postar e copiar builds</h3><ol>
+    <li>Clique em <b>+ Nova build</b>.</li>
+    <li>Escreva o <b>nome da build</b> (ex.: “Saryn pra Steel Path”) e escolha a <b>escola de foco</b>.</li>
+    <li>Tem uma aba pra cada parte: <b>Warframe</b>, <b>Primária</b>, <b>Secundária</b>, <b>Corpo a corpo</b>, <b>Companheiro</b> e <b>Arma do companheiro</b>. Preencha só as que quiser.</li>
+    <li>Em cada aba: o nome do item e os <b>mods</b>. A polaridade, a raridade e o rank são opcionais.</li>
+    <li>Tem arma, pet ou arma de pet <b>exaltada</b>? Clique em <b>+ Exaltada</b> e escolha o tipo.</li>
+    <li>Clique em <b>Postar build</b>. Ela aparece pra todo mundo do clã, com o seu nick.</li>
+    <li>Viu uma build legal de alguém? Clique em <b>Copiar pro meu</b>. Ela vai pro seu arsenal e você pode mudar o que quiser.</li>
+  </ol><p>Nas suas builds aparecem <b>Editar</b>, <b>Duplicar</b> (faz uma cópia pra testar outra versão) e <b>Apagar</b>. O botão <b>Minhas</b> mostra só as suas.</p><a class="btn go" href="#arsenal">Ir pro Arsenal</a></div>
+
+  <div class="hs" id="h-fashion"><h3>7. Fashionframe: postar e curtir fotos</h3><ol>
+    <li>Clique em <b>+ Postar foto</b>.</li>
+    <li>Clique em <b>Escolher arquivo</b> e pegue o print do seu Tenno.</li>
+    <li>Escreva <b>qual frame</b> é e, se quiser, uma <b>legenda</b>.</li>
+    <li>Clique em <b>Postar foto</b>. Ela aparece pra todo mundo do clã, com o seu nick.</li>
+    <li>Gostou da foto de alguém? Clique no <b>🤍</b>. Ele vira <b>❤️</b> e o número sobe. Clique de novo pra descurtir.</li>
+    <li>Clique na foto pra ver ela grande.</li>
+    <li>O botão <b>Mais curtidas</b> mostra as fotos mais amadas primeiro. <b>Minhas fotos</b> mostra só as suas.</li>
+  </ol><p>Dica pra tirar print bonito: no jogo, use o modo <b>Captura</b> pra esconder a tela e escolher o ângulo.</p><a class="btn go" href="#fashion">Ir pro Fashionframe</a></div>
+
+  <div class="hs" id="h-frames"><h3>8. Warframes: marcar os que você tem</h3><ol>
+    <li>Aparecem todos os frames do jogo, normais e Prime, com <b>onde farmar</b> cada um.</li>
+    <li>Cada cartão tem um botão à direita escrito <b>Falta</b>.</li>
+    <li>Clique 1 vez: vira <b>Farmando</b> (o frame que você tá correndo atrás).</li>
+    <li>Clique 2 vezes: vira <b>Tenho</b> (verde).</li>
+    <li>Clique mais uma vez: volta pra <b>Falta</b>, caso tenha marcado errado.</li>
+    <li>Pra achar um frame rápido, escreva o nome na caixa de busca. Também dá pra buscar por lugar, tipo “Deimos”.</li>
+  </ol><p>Nos Primes: <b>Nas fendas</b> quer dizer que as relíquias estão saindo agora. <b>Vaultado</b> quer dizer que só pela Varzia ou trocando com players.</p><a class="btn go" href="#warframes">Ir pros Warframes</a></div>
+
+  <div class="hs" id="h-resets"><h3>9. Reset diário e semanal</h3><ol>
+    <li>São listas do que renova todo dia e toda semana no jogo. No topo tem a contagem até o próximo reset.</li>
+    <li>Fez a atividade? Clique no <b>quadradinho verde</b> do cartão. Ele fica marcado com ✓.</li>
+    <li>Alguns cartões têm <b>− e +</b> (ex.: Netracells 0/5). Clique no <b>+</b> cada vez que fizer uma.</li>
+    <li>Outros têm botõezinhos com nomes (ex.: vendedores de Kuva). Clique nos que você já fez.</li>
+    <li>Quando o dia ou a semana vira, <b>tudo desmarca sozinho</b>. Não precisa fazer nada.</li>
+    <li>Quer adicionar uma tarefa sua? Escreva lá embaixo e clique em <b>Adicionar</b>. No semanal, clique antes em <b>Editar lista</b>.</li>
+    <li>Não joga alguma coisa do semanal? Em <b>Editar lista</b>, clique em <b>Esconder</b> no cartão. Clique em <b>Pronto</b> quando terminar.</li>
+  </ol><p>O diário vira às 21h (horário de Brasília). O semanal vira domingo às 21h. A Sortie vira em outro horário, que aparece no cartão dela.</p><a class="btn go" href="#diario">Ir pro Reset diário</a> <a class="btn go" href="#semanal">Ir pro Reset semanal</a></div>
+
+  <div class="hs" id="h-duvidas"><h3>10. Dúvidas comuns</h3><ol>
+    <li><b>Apareceu “Não deu pra salvar”.</b> Confira se você clicou em <b>Entrar com Google</b> lá no topo. Sem entrar, dá pra ver tudo, mas não dá pra salvar nada.</li>
+    <li><b>Preciso de conta no Claude?</b> Não! Só de uma conta Google (a mesma do Gmail ou do YouTube).</li>
+    <li><b>Minhas marcações somem?</b> Não! Os Warframes e os resets ficam salvos na sua conta. Se abrir no celular, estão lá também.</li>
+    <li><b>Os outros veem meus Warframes e resets?</b> Não, essas marcações são só suas. O que todo mundo vê é: seu nick, seu aniversário (dia e mês), suas inscrições, as builds e as fotos que você posta.</li>
+    <li><b>Posso mudar meu nick?</b> Pode, em <b>Meu perfil</b>. Clique em Salvar de novo.</li>
+  </ol></div>
+
+  <div class="hs dono-only"><h3>👑 Só pro líder</h3><ol>
+    <li><b>Criar evento:</b> na aba Eventos, preencha o formulário no topo e clique em Criar evento.</li>
+    <li><b>Inscrever alguém sem conta:</b> no card do evento, escreva o nick e clique em Inscrever.</li>
+    <li><b>Cadastrar membro sem conta:</b> em Meu perfil, use “Adicionar membro manualmente”.</li>
+    <li><b>Apagar:</b> eventos, builds e membros manuais pedem 2 cliques pra apagar, pra evitar acidente.</li>
+    <li><b>Salvar sorteio:</b> depois de sortear, clique em Salvar no histórico.</li>
+  </ol></div>
+</div></section>
+
+<div class="dlg" id="wel"><div class="sheet">
+  <h2>Bem-vindo aos Renegade Mammoths! 🐘💚</h2>
+  <ol>
+    <li>Clique em <b>Entrar com Google</b>, no canto de cima.</li>
+    <li>Vá em <b>Meu perfil</b>: coloque seu nick e seu aniversário.</li>
+    <li>Em <b>Eventos</b>, clique em <b>Tenho interesse</b> nos que for participar.</li>
+    <li>No <b>Arsenal</b>, poste suas builds e copie as da galera.</li>
+    <li>No <b>Fashionframe</b>, mostre seu visual e curta o da galera.</li>
+    <li>Em <b>Warframes</b> e nos <b>Resets</b>, marque o que já tem e o que já fez.</li>
+  </ol>
+  <p class="muted small">Ficou com dúvida? Clique em <b>❓ Como usar</b>, lá na fileira de botões, a qualquer hora.</p>
+  <div class="ft"><button id="welHelp">Ver o tutorial</button><button class="btn" id="welOk">Bora!</button></div>
+</div></div>
+
+<section class="tab" id="t-perfil">
+  <div class="h2row"><h2>Meu perfil</h2></div>
+  <div class="panel">
+    <h3>Seus dados no clã</h3>
+    <form id="fMe" class="form">
+      <div class="full"><label for="meNick">Nick no Warframe</label><input id="meNick" required maxlength="40" placeholder="Seu nick do jogo"></div>
+      <div><label for="meDia">Dia do aniversário</label><select id="meDia"></select></div>
+      <div><label for="meMes">Mês</label><select id="meMes"></select></div>
+      <div><button class="btn" type="submit">Salvar</button></div>
+      <div class="full muted small" id="meMsg">Seu nick aparece nas inscrições e nos sorteios. O aniversário é opcional (só dia e mês).</div>
+    </form>
+  </div>
+  <div class="panel dono-only">
+    <h3>Adicionar membro manualmente (só o líder)</h3>
+    <p class="muted small" style="margin-top:0">Pra quem não consegue usar o painel: cadastre o nick e o aniversário aqui. Pra inscrever em evento, use o campo dentro do card do evento.</p>
+    <form id="fEx" class="form">
+      <div class="full"><label for="exNick">Nick</label><input id="exNick" required maxlength="40"></div>
+      <div><label for="exDia">Dia</label><select id="exDia"></select></div>
+      <div><label for="exMes">Mês</label><select id="exMes"></select></div>
+      <div><button class="btn" type="submit">Adicionar</button></div>
+    </form>
+    <div class="chips" id="exList"></div>
+  </div>
+</section>
+</main>
+
+<style>
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--pn2);border:1px solid var(--gold);border-radius:12px;padding:12px 18px;max-width:calc(100% - 32px);display:none;z-index:9}
+footer{border-top:1px solid var(--ln);padding:20px 0 40px;color:var(--mut);font-size:14px}
+</style>
+<div id="toast" role="status"></div>
+<footer class="wrap">Renegade Mammoths · painel do clã. Fan-made, sem ligação com a Digital Extremes.</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseD=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const DW=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const fmtD=s=>{const d=parseD(s);return `${DW[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()].toLowerCase()}`};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const slug=s=>String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||uid();
+
+// Datas comemorativas que se repetem todo ano (MM-DD)
+const FIXAS=[
+ ['01-01','Ano Novo','fe'],['01-29','Dia da Visibilidade Trans','dt'],['03-25','Aniversário do Warframe','dt'],
+ ['04-21','Tiradentes','fe'],['05-01','Dia do Trabalho','fe'],['06-12','Dia dos Namorados','dt'],
+ ['06-28','Dia do Orgulho LGBTQIA+','dt'],['08-29','Dia do Gamer','dt'],['09-07','Independência do Brasil','fe'],
+ ['09-20','Revolução Farroupilha (RS)','fe'],['10-12','Dia das Crianças / N. Sra. Aparecida','fe'],
+ ['10-31','Halloween','dt'],['11-02','Finados','fe'],['11-15','Proclamação da República','fe'],
+ ['11-20','Dia da Consciência Negra','fe'],['12-24','Véspera de Natal','dt'],['12-25','Natal','fe'],['12-31','Réveillon','dt']
+];
+// Datas que mudam a cada ano (2027)
+const MOVEIS={'2027-01-06':['Fim do TennoBaum','dt'],'2027-02-08':['Carnaval','fe'],'2027-02-09':['Carnaval','fe'],
+ '2027-03-26':['Sexta-feira Santa','fe'],'2027-03-28':['Páscoa','dt'],'2027-05-09':['Dia das Mães','dt'],
+ '2027-05-27':['Corpus Christi','fe'],'2027-08-08':['Dia dos Pais','dt']};
+
+const S={eventos:[],membros:[],extras:[],sorteios:[],myId:null,owner:false,db:null,live:false};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)};
+const falhou=()=>toast('Não deu pra salvar. Confira se você entrou com o Google lá no topo.');
+
+// selects de dia/mês
+for(const id of ['meDia','exDia'])$('#'+id).innerHTML='<option value="">–</option>'+Array.from({length:31},(_,i)=>`<option>${pad(i+1)}</option>`).join('');
+for(const id of ['meMes','exMes'])$('#'+id).innerHTML='<option value="">–</option>'+MESES.map((m,i)=>`<option value="${pad(i+1)}">${m}</option>`).join('');
+
+const me=()=>S.membros.find(m=>m.id===S.myId);
+const pessoas=()=>[...S.membros.map(m=>({...m,tipo:'m'})),...S.extras.map(x=>({...x,tipo:'x'}))].filter(p=>p.nick);
+const inscritos=evId=>pessoas().filter(p=>(p.eventos||[]).includes(evId));
+const proximos=()=>S.eventos.filter(e=>e.data>=ymd(new Date())).sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
+
+// ---------- abas ----------
+const TABS=['eventos','calendario','aniversarios','sorteio','arsenal','fashion','warframes','diario','semanal','perfil','ajuda'];
+function rota(){const hs=location.hash.slice(1);if(hs.startsWith('h-')&&document.getElementById(hs)){document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('at',s.id==='t-ajuda'));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('at',a.dataset.t==='ajuda'));document.getElementById(hs).scrollIntoView();return}
+ const t=TABS.includes(hs)?hs:'eventos';
+ document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('at',s.id==='t-'+t));
+ document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('at',a.dataset.t===t));}
+addEventListener('hashchange',rota);rota();
+{let viu=false;try{viu=localStorage.getItem('rm-wel')==='1'}catch(e){}
+ const fecha=()=>{try{localStorage.setItem('rm-wel','1')}catch(e){}$('#wel').classList.remove('open')};
+ if(!viu)$('#wel').classList.add('open');
+ $('#welOk').onclick=fecha;$('#welHelp').onclick=()=>{fecha();location.hash='ajuda'};
+ $('#wel').addEventListener('click',e=>{if(e.target.id==='wel')fecha()});}
+
+// ---------- hero ----------
+function hero(){
+ const e=proximos()[0];
+ if(!e){$('#hTit').textContent=S.live?'Nenhum evento marcado ainda':'Carregando eventos…';$('#hData').textContent='';$('#hDesc').textContent=S.live?'Quando o líder criar um evento, ele aparece aqui com contagem regressiva.':'';$('#hBtn').hidden=true;$('#hInsc').textContent='';['cD','cH','cM'].forEach(i=>$('#'+i).textContent='–');return}
+ $('#hTit').textContent=e.titulo;$('#hData').textContent=fmtD(e.data)+(e.hora?' · '+e.hora:'');$('#hDesc').textContent=e.descricao||'';
+ const alvo=parseD(e.data);if(e.hora){const [h,m]=e.hora.split(':');alvo.setHours(+h,+m)}
+ const ms=Math.max(0,alvo-new Date());$('#cD').textContent=Math.floor(ms/864e5);$('#cH').textContent=Math.floor(ms/36e5)%24;$('#cM').textContent=Math.floor(ms/6e4)%60;
+ const n=inscritos(e.id).length;$('#hInsc').textContent=n?`${n} ${n>1?'pessoas interessadas':'pessoa interessada'}`:'Ninguém marcou interesse ainda';
+ const b=$('#hBtn');b.hidden=!S.db;b.dataset.ev=e.id;const meu=(me()?.eventos||[]).includes(e.id);b.textContent=meu?'Interesse marcado ✓':'Tenho interesse';b.classList.toggle('on',meu);
+}
+setInterval(hero,30000);
+
+// ---------- eventos ----------
+function eventos(){
+ const hoje=ymd(new Date());
+ const lista=[...S.eventos].sort((a,b)=>{const pa=a.data<hoje,pb=b.data<hoje;if(pa!==pb)return pa?1:-1;return pa?b.data.localeCompare(a.data):(a.data+a.hora).localeCompare(b.data+b.hora)});
+ if(!lista.length){$('#evList').innerHTML=`<div class="empty">${S.live?'Nenhum evento ainda.':'Carregando…'}</div>`;return}
+ const meus=me()?.eventos||[];
+ $('#evList').innerHTML=lista.map(e=>{
+  const ins=inscritos(e.id),past=e.data<hoje,meu=meus.includes(e.id);
+  return `<article class="card${past?' past':''}">
+   <div class="ev-d">${esc(fmtD(e.data))}${e.hora?' · '+esc(e.hora):''}${past?' · encerrado':''}</div>
+   <h3>${esc(e.titulo)}</h3>
+   ${e.descricao?`<p class="muted" style="margin:6px 0 0;white-space:pre-line">${esc(e.descricao)}</p>`:''}
+   <div class="small muted" style="margin-top:12px">${ins.length} interessado${ins.length===1?'':'s'}</div>
+   <div class="chips">${ins.map(p=>`<span class="chip">${esc(p.nick)}${p.tipo==='x'&&S.owner?`<button data-rmx="${esc(p.id)}" data-ev="${esc(e.id)}" aria-label="Remover ${esc(p.nick)}">×</button>`:''}</span>`).join('')||'<span class="muted small">Ninguém ainda</span>'}</div>
+   ${!past&&S.db?`<button class="btn${meu?' on':''}" data-int="${esc(e.id)}">${meu?'Interesse marcado ✓':'Tenho interesse'}</button>`:''}
+   ${S.owner?`<div class="row" style="margin-top:12px"><input placeholder="Inscrever alguém pelo nick" data-addin="${esc(e.id)}" aria-label="Nick para inscrever"><button data-add="${esc(e.id)}" style="flex:0 0 auto">Inscrever</button><button data-del="${esc(e.id)}" style="flex:0 0 auto;color:var(--bad)">Apagar evento</button></div>`:''}
+  </article>`}).join('');
+}
+
+async function interesse(evId){
+ if(!S.db||!S.myId)return toast('Entre com o Google (lá no topo) pra se inscrever.');
+ const m=me();if(!m?.nick){location.hash='perfil';$('#meNick').focus();return toast('Primeiro coloque seu nick no perfil 😉')}
+ const ev=new Set(m.eventos||[]);ev.has(evId)?ev.delete(evId):ev.add(evId);
+ try{await S.db.doc('membros/'+S.myId).set({nick:m.nick,aniv:m.aniv||'',eventos:[...ev],em:Date.now()});toast(ev.has(evId)?'Interesse marcado! 🎉':'Interesse removido')}catch(e){falhou()}
+}
+
+async function addManual(evId,nick){
+ nick=nick.trim();if(!nick)return;
+ let x=S.extras.find(p=>p.nick.toLowerCase()===nick.toLowerCase());
+ const id=x?.id||slug(nick),ev=new Set(x?.eventos||[]);ev.add(evId);
+ try{await S.db.doc('extras/'+id).set({nick:x?.nick||nick,aniv:x?.aniv||'',eventos:[...ev]});toast(nick+' inscrito(a)!')}catch(e){falhou()}
+}
+
+document.addEventListener('click',async e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.int)interesse(t.dataset.int);
+ if(t.id==='hBtn')interesse(t.dataset.ev);
+ if(t.dataset.add){const inp=document.querySelector(`[data-addin="${CSS.escape(t.dataset.add)}"]`);await addManual(t.dataset.add,inp.value);inp.value=''}
+ if(t.dataset.del){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Clique de novo pra apagar';return}
+  try{await S.db.doc('eventos/'+t.dataset.del).delete();toast('Evento apagado')}catch(err){falhou()}}
+ if(t.dataset.rmx){const x=S.extras.find(p=>p.id===t.dataset.rmx);if(!x)return;
+  try{await S.db.doc('extras/'+x.id).set({nick:x.nick,aniv:x.aniv||'',eventos:(x.eventos||[]).filter(i=>i!==t.dataset.ev)})}catch(err){falhou()}}
+ if(t.dataset.rmex){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.lastChild.textContent='?';return}
+  try{await S.db.doc('extras/'+t.dataset.rmex).delete()}catch(err){falhou()}}
+});
+
+$('#fEv').addEventListener('submit',async e=>{e.preventDefault();if(!S.owner)return;
+ const ev={titulo:$('#evTit').value.trim(),data:$('#evData').value,hora:$('#evHora').value,descricao:$('#evDesc').value.trim(),criado:Date.now()};
+ if(!ev.titulo||!ev.data)return;
+ try{await S.db.doc('eventos/'+uid()).set(ev);e.target.reset();$('#evHora').value='20:00';toast('Evento criado! 🎄')}catch(err){falhou()}});
+
+// ---------- calendário ----------
+let mes=new Date();mes.setDate(1);
+function itensDoDia(d){
+ const k=ymd(d),md=k.slice(5),out=[];
+ S.eventos.filter(e=>e.data===k).forEach(e=>out.push({c:'ev',t:e.titulo+(e.hora?' · '+e.hora:'')}));
+ pessoas().filter(p=>p.aniv===md).forEach(p=>out.push({c:'an',t:'Aniversário de '+p.nick}));
+ FIXAS.filter(f=>f[0]===md).forEach(f=>out.push({c:f[2],t:f[1]}));
+ if(MOVEIS[k])out.push({c:MOVEIS[k][1],t:MOVEIS[k][0]});
+ return out;
+}
+function calendario(){
+ const y=mes.getFullYear(),m=mes.getMonth();$('#mTit').textContent=`${MESES[m]} ${y}`;
+ const ini=new Date(y,m,1).getDay(),dias=new Date(y,m+1,0).getDate(),hj=ymd(new Date());
+ let h=DW.map(d=>`<div class="dw">${d}</div>`).join('')+'<div class="d out"></div>'.repeat(ini);
+ const lista=[];
+ for(let i=1;i<=dias;i++){const d=new Date(y,m,i),it=itensDoDia(d);it.forEach(x=>lista.push({n:i,...x}));
+  h+=`<div class="d${ymd(d)===hj?' hj':''}">${i}<div class="dots">${it.map(x=>`<i class="dot e-${x.c}" title="${esc(x.t)}"></i>`).join('')}</div></div>`}
+ $('#cal').innerHTML=h;
+ $('#mList').innerHTML=lista.map(x=>`<div class="mi"><span class="n">${x.n}</span><i class="dot e-${x.c}"></i><span>${esc(x.t)}</span></div>`).join('')||'<div class="empty">Nada marcado neste mês</div>';
+}
+$('#mPrev').onclick=()=>{mes.setMonth(mes.getMonth()-1);calendario()};
+$('#mNext').onclick=()=>{mes.setMonth(mes.getMonth()+1);calendario()};
+
+// ---------- aniversários ----------
+function aniversarios(){
+ const hj=new Date();hj.setHours(0,0,0,0);
+ const ps=pessoas().filter(p=>/^\d\d-\d\d$/.test(p.aniv||'')).map(p=>{const [mm,dd]=p.aniv.split('-').map(Number);let d=new Date(hj.getFullYear(),mm-1,dd);if(d<hj)d.setFullYear(d.getFullYear()+1);return{...p,dd,mm,falta:Math.round((d-hj)/864e5)}}).sort((a,b)=>a.falta-b.falta);
+ $('#anList').innerHTML=ps.map(p=>`<div class="mi" style="flex-wrap:wrap"><span class="n">${pad(p.dd)}</span><div style="flex:1 1 140px"><b>${esc(p.nick)}</b><div class="small muted">${MESES[p.mm-1]}</div></div><span class="${p.falta===0?'':'muted'} small" style="${p.falta===0?'color:var(--pink);font-weight:600':''}">${p.falta===0?'É hoje! 🎂':p.falta===1?'amanhã':'em '+p.falta+' dias'}</span>${p.falta===0?`<a class="wa small" href="${esc(waLink([p.nick]))}" target="_blank" rel="noopener">Parabéns no WhatsApp</a>`:''}</div>`).join('')||`<div class="empty">${S.live?'Ninguém cadastrou aniversário ainda.':'Carregando…'}</div>`;
+ const hojeN=ps.filter(p=>p.falta===0).map(p=>p.nick);
+ $('#bday').classList.toggle('on',hojeN.length>0);
+ if(hojeN.length){$('#bdNomes').textContent=hojeN.join(' e ');$('#bdWa').href=waLink(hojeN)}
+}
+const WA_PADRAO='🎂🐘 Feliz aniversário, {nome}! 🎉\nOs Renegade Mammoths desejam muita saúde, drops raros e zero RNG ruim pra você. Que esse novo ciclo seja lendário, Tenno! 💚';
+try{$('#waMsg').value=localStorage.getItem('rm-wa')||WA_PADRAO}catch(e){$('#waMsg').value=WA_PADRAO}
+$('#waMsg').addEventListener('change',()=>{try{localStorage.setItem('rm-wa',$('#waMsg').value)}catch(e){}aniversarios()});
+function waLink(nomes){const t=($('#waMsg').value||WA_PADRAO).replaceAll('{nome}',nomes.join(' e '));return 'https://wa.me/?text='+encodeURIComponent(t)}
+
+// ---------- sorteio ----------
+function fonteOpts(){
+ const sel=$('#sFonte'),v=sel.value;
+ sel.innerHTML=[...S.eventos].sort((a,b)=>b.data.localeCompare(a.data)).map(e=>`<option value="ev:${esc(e.id)}">Inscritos: ${esc(e.titulo)}</option>`).join('')+'<option value="todos">Todos os membros cadastrados</option><option value="manual">Lista que eu digitar</option>';
+ if(v&&[...sel.options].some(o=>o.value===v))sel.value=v;sinfo();
+}
+function participantes(){
+ const v=$('#sFonte').value||'';
+ if(v==='manual')return [...new Set($('#sManual').value.split('\n').map(s=>s.trim()).filter(Boolean))];
+ if(v==='todos')return [...new Set(pessoas().map(p=>p.nick))];
+ if(v.startsWith('ev:'))return [...new Set(inscritos(v.slice(3)).map(p=>p.nick))];
+ return [];
+}
+function sinfo(){$('#sManualBox').hidden=$('#sFonte').value!=='manual';const n=participantes().length;$('#sInfo').textContent=`${n} participante${n===1?'':'s'} no sorteio`}
+$('#sFonte').onchange=sinfo;$('#sManual').oninput=sinfo;
+const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
+let ultimo=null;
+$('#sGo').onclick=()=>{
+ const ps=participantes(),q=Math.max(1,Math.min(+$('#sQtd').value||1,ps.length));
+ if(!ps.length)return toast('Não tem ninguém na lista ainda');
+ const pool=[...ps],w=[];for(let i=0;i<q;i++)w.push(pool.splice(rnd(pool.length),1)[0]);
+ $('#wins').innerHTML='';$('#sSave').hidden=true;$('#sLabel').textContent='Sorteando…';$('#sGo').disabled=true;
+ const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;let k=0;
+ const fim=()=>{$('#roll').textContent=w.length===1?w[0]:'🎉';$('#sLabel').textContent=($('#sPremio').value?$('#sPremio').value+' · ':'')+(w.length>1?'Ganhadores':'Ganhador(a)');
+  $('#wins').innerHTML=w.length>1?w.map(n=>`<span class="chip">${esc(n)}</span>`).join(''):'';$('#sGo').disabled=false;
+  ultimo={fonte:$('#sFonte').selectedOptions[0]?.textContent||'',premio:$('#sPremio').value.trim(),ganhadores:w,total:ps.length,em:Date.now()};$('#sSave').hidden=!S.owner};
+ if(calmo)return fim();
+ const tick=()=>{$('#roll').textContent=ps[rnd(ps.length)];k++;k<28?setTimeout(tick,40+k*6):fim()};tick();
+};
+$('#sSave').onclick=async()=>{if(!ultimo)return;try{await S.db.doc('sorteios/'+uid()).set(ultimo);$('#sSave').hidden=true;toast('Salvo no histórico!')}catch(e){falhou()}};
+function historico(){
+ const l=[...S.sorteios].sort((a,b)=>b.em-a.em);
+ $('#hist').innerHTML=l.map(s=>`<div class="mi"><div style="flex:1"><b>${esc((s.ganhadores||[]).join(', '))}</b><div class="small muted">${esc(s.premio?s.premio+' · ':'')}${esc(s.fonte)} · ${new Date(s.em).toLocaleDateString('pt-BR')} · ${+s.total||0} participantes</div></div></div>`).join('')||'<div class="empty">Nenhum sorteio salvo ainda</div>';
+}
+
+// ---------- perfil ----------
+function perfil(){
+ const m=me();if(!m||document.activeElement?.closest('#fMe'))return;
+ $('#meNick').value=m.nick||'';const [mm,dd]=(m.aniv||'-').split('-');$('#meMes').value=mm||'';$('#meDia').value=dd||'';
+}
+$('#fMe').addEventListener('submit',async e=>{e.preventDefault();
+ if(!S.db||!S.myId)return toast('Entre com o Google (lá no topo) pra salvar.');
+ const nick=$('#meNick').value.trim(),dd=$('#meDia').value,mm=$('#meMes').value;if(!nick)return;
+ try{await S.db.doc('membros/'+S.myId).set({nick,aniv:dd&&mm?mm+'-'+dd:'',eventos:me()?.eventos||[],em:Date.now()});toast('Perfil salvo! 💅');document.activeElement?.blur();}catch(err){falhou()}});
+$('#fEx').addEventListener('submit',async e=>{e.preventDefault();
+ const nick=$('#exNick').value.trim(),dd=$('#exDia').value,mm=$('#exMes').value;if(!nick)return;
+ const x=S.extras.find(p=>p.nick.toLowerCase()===nick.toLowerCase());
+ try{await S.db.doc('extras/'+(x?.id||slug(nick))).set({nick,aniv:dd&&mm?mm+'-'+dd:'',eventos:x?.eventos||[]});e.target.reset();toast(nick+' adicionado(a)!')}catch(err){falhou()}});
+function extras(){$('#exList').innerHTML=S.extras.map(x=>`<span class="chip">${esc(x.nick)}${x.aniv?' · '+esc(x.aniv.split('-').reverse().join('/')):''}<button data-rmex="${esc(x.id)}" aria-label="Remover ${esc(x.nick)}">×</button></span>`).join('')}
+
+function render(){hero();eventos();calendario();aniversarios();fonteOpts();historico();perfil();extras()}
+render();
+
+// ---------- conexão ----------
+(async()=>{
+ const espera=setTimeout(()=>{if(!S.live)$('#quem').textContent='Demorando pra conectar… tente abrir de novo daqui a pouco.'},10000);
+ const db=await window.claude?.use?.('db'),user=await window.claude?.use?.('user');
+ if(!db){clearTimeout(espera);$('#quem').textContent='Site ainda não configurado.';S.live=true;render();return}
+ S.db=db;S.owner=(await user?.isOwner?.())??false;S.myId=user?await user.id():null;
+ document.body.classList.toggle('dono',S.owner);
+ $('#quem').textContent=S.owner?'Você é o líder do clã 👑':S.myId?'':'Entre com o Google pra participar →';
+ const sub=(col,key)=>db.collection(col).onSnapshot(s=>{clearTimeout(espera);S.live=true;S[key]=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{clearTimeout(espera);S.live=true;render()});
+ sub('eventos','eventos');sub('membros','membros');sub('extras','extras');sub('sorteios','sorteios');
+})();
+}
+</script>
+<script src="tools.js"></script>
+<script src="fashion.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#fEv input,#fEv textarea,#fMe input,#fMe select,#fEx input,#fEx select,#sManual,#sQtd,#sPremio').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

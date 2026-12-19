@@ -1,0 +1,34 @@
+rules_version = '2';
+// Regras de segurança do painel Renegade Mammoths.
+// Passo 4 do guia: troque seuemail@gmail.com pelo Gmail do líder (o mesmo do firebase-config.js)
+// e cole tudo isso na aba "Regras" do Firestore.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function logado() { return request.auth != null; }
+    function dono() { return logado() && request.auth.token.email == 'seuemail@gmail.com' && request.auth.token.email_verified == true; }
+    function eu(uid) { return logado() && request.auth.uid == uid; }
+
+    // Só o líder cria/edita
+    match /eventos/{id}  { allow read: if true; allow write: if dono(); }
+    match /extras/{id}   { allow read: if true; allow write: if dono(); }
+    match /sorteios/{id} { allow read: if true; allow write: if dono(); }
+
+    // Cada pessoa mexe só no que é dela (o líder pode moderar)
+    match /membros/{uid}  { allow read: if true; allow write: if eu(uid) || dono(); }
+    match /builds/{uid}   { allow read: if true; allow write: if eu(uid) || dono(); }
+    match /curtidas/{uid} { allow read: if true; allow write: if eu(uid) || dono(); }
+
+    // Fotos do Fashionframe: cada foto é um documento, com limite de tamanho
+    match /fotos/{id} {
+      allow read: if true;
+      allow create: if logado()
+        && request.resource.data.autor == request.auth.uid
+        && request.resource.data.img is string
+        && request.resource.data.img.size() < 300000;
+      allow delete: if logado() && (resource.data.autor == request.auth.uid || dono());
+    }
+
+    // Marcações pessoais (Warframes e resets): só a própria pessoa vê
+    match /data/users/{uid}/progresso { allow read, write: if eu(uid); }
+  }
+}
