@@ -77,6 +77,7 @@ nav a.at{background:var(--pn2);color:var(--gold)}
       <p id="hDesc"></p>
       <button class="btn" id="hBtn" hidden>Tenho interesse</button>
       <div class="cd">
+        <div class="small muted" id="cLbl" style="margin-bottom:6px"></div>
         <div class="count"><div><b id="cD">–</b><span>dias</span></div><div><b id="cH">–</b><span>horas</span></div><div><b id="cM">–</b><span>min</span></div></div>
         <div id="hInsc"></div>
       </div>
@@ -126,8 +127,10 @@ section.tab{display:none}section.tab.at{display:block}
     <h3>Criar evento (só o líder vê isso)</h3>
     <form id="fEv" class="form">
       <div class="full"><label for="evTit">Nome do evento</label><input id="evTit" required maxlength="80" placeholder="Ex.: Fashionframe natalino"></div>
-      <div><label for="evData">Data</label><input id="evData" type="date" required></div>
-      <div><label for="evHora">Horário</label><input id="evHora" type="time" value="20:00"></div>
+      <div><label for="evData">Data de início</label><input id="evData" type="date" required></div>
+      <div><label for="evHora">Hora de início</label><input id="evHora" type="time" value="00:00"></div>
+      <div><label for="evDataFim">Data de fim</label><input id="evDataFim" type="date" required></div>
+      <div><label for="evHoraFim">Hora de fim</label><input id="evHoraFim" type="time" value="23:59"></div>
       <div class="full"><label for="evDesc">Descrição</label><textarea id="evDesc" rows="2" maxlength="500" placeholder="O que vai rolar, regras, premiação…"></textarea></div>
       <div><button class="btn" type="submit">Criar evento</button></div>
     </form>
@@ -417,7 +420,7 @@ html{scroll-padding-top:80px}
   </ol><a class="btn go" href="#perfil">Ir pro Meu perfil</a></div>
 
   <div class="hs" id="h-eventos"><h3>2. Eventos: se inscrever</h3><ol>
-    <li>No topo do painel aparece sempre o <b>próximo evento</b>, com a contagem regressiva.</li>
+    <li>No topo do painel aparece sempre o <b>próximo evento</b>, com a contagem regressiva: “Começa em” antes de começar e “Termina em” enquanto tá rolando.</li>
     <li>Na aba <b>Eventos</b> ficam todos os eventos do clã, com data, horário e o que vai rolar.</li>
     <li>Vai participar? Clique em <b>Tenho interesse</b>. O botão muda pra <b>Interesse marcado ✓</b> e seu nick aparece na lista.</li>
     <li>Mudou de ideia? Clique de novo no botão e sua inscrição sai.</li>
@@ -490,7 +493,7 @@ html{scroll-padding-top:80px}
   </ol></div>
 
   <div class="hs dono-only"><h3>👑 Só pro líder</h3><ol>
-    <li><b>Criar evento:</b> na aba Eventos, preencha o formulário no topo e clique em Criar evento.</li>
+    <li><b>Criar evento:</b> na aba Eventos, preencha o nome, a data e hora de início, a data e hora de fim, e clique em Criar evento. As inscrições ficam abertas até o fim.</li>
     <li><b>Inscrever alguém sem conta:</b> no card do evento, escreva o nick e clique em Inscrever.</li>
     <li><b>Cadastrar membro sem conta:</b> em Meu perfil, use “Adicionar membro manualmente”.</li>
     <li><b>Apagar:</b> eventos, builds e membros manuais pedem 2 cliques pra apagar, pra evitar acidente.</li>
@@ -583,7 +586,14 @@ for(const id of ['meMes','exMes'])$('#'+id).innerHTML='<option value="">–</opt
 const me=()=>S.membros.find(m=>m.id===S.myId);
 const pessoas=()=>[...S.membros.map(m=>({...m,tipo:'m'})),...S.extras.map(x=>({...x,tipo:'x'}))].filter(p=>p.nick);
 const inscritos=evId=>pessoas().filter(p=>(p.eventos||[]).includes(evId));
-const proximos=()=>S.eventos.filter(e=>e.data>=ymd(new Date())).sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
+const dtOf=(d,h,def)=>{const x=parseD(d);const [hh,mm]=String(h||def).split(':');x.setHours(+hh||0,+mm||0,0,0);return x};
+const ini=e=>dtOf(e.data,e.hora,'00:00');
+const fim=e=>e.dataFim?dtOf(e.dataFim,e.horaFim,'23:59'):dtOf(e.data,'23:59','23:59');
+const estado=e=>{const n=new Date();return n<ini(e)?'breve':n<=fim(e)?'aberto':'fim'};
+const ddmm=s=>{const d=parseD(s);return pad(d.getDate())+'/'+pad(d.getMonth()+1)};
+function faixa(e){if(e.dataFim&&e.dataFim!==e.data)return `${ddmm(e.data)} ${e.hora||'00:00'} → ${ddmm(e.dataFim)} ${e.horaFim||'23:59'}`;
+ return fmtD(e.data)+(e.hora?' · '+e.hora:'')+(e.horaFim?' até '+e.horaFim:'')}
+const proximos=()=>S.eventos.filter(e=>estado(e)!=='fim').sort((a,b)=>ini(a)-ini(b));
 
 // ---------- abas ----------
 const TABS=['eventos','calendario','aniversarios','sorteio','arsenal','fashion','warframes','diario','semanal','perfil','ajuda'];
@@ -601,9 +611,11 @@ addEventListener('hashchange',rota);rota();
 // ---------- hero ----------
 function hero(){
  const e=proximos()[0];
- if(!e){$('#hTit').textContent=S.live?'Nenhum evento marcado ainda':'Carregando eventos…';$('#hData').textContent='';$('#hDesc').textContent=S.live?'Quando o líder criar um evento, ele aparece aqui com contagem regressiva.':'';$('#hBtn').hidden=true;$('#hInsc').textContent='';['cD','cH','cM'].forEach(i=>$('#'+i).textContent='–');return}
- $('#hTit').textContent=e.titulo;$('#hData').textContent=fmtD(e.data)+(e.hora?' · '+e.hora:'');$('#hDesc').textContent=e.descricao||'';
- const alvo=parseD(e.data);if(e.hora){const [h,m]=e.hora.split(':');alvo.setHours(+h,+m)}
+ if(!e){$('#hTit').textContent=S.live?'Nenhum evento marcado ainda':'Carregando eventos…';$('#hData').textContent='';$('#hDesc').textContent=S.live?'Quando o líder criar um evento, ele aparece aqui com contagem regressiva.':'';$('#hBtn').hidden=true;$('#hInsc').textContent='';['cD','cH','cM'].forEach(i=>$('#'+i).textContent='–');$('#cLbl').textContent='';return}
+ $('#hTit').textContent=e.titulo;$('#hData').textContent=faixa(e);$('#hDesc').textContent=e.descricao||'';
+ const st=estado(e),alvo=st==='breve'?ini(e):fim(e);
+ $('.kick').textContent=st==='breve'?'Próximo evento Renegade Mammoths':'Rolando agora no clã! 🔥';
+ $('#cLbl').textContent=st==='breve'?'Começa em':'Termina em';
  const ms=Math.max(0,alvo-new Date());$('#cD').textContent=Math.floor(ms/864e5);$('#cH').textContent=Math.floor(ms/36e5)%24;$('#cM').textContent=Math.floor(ms/6e4)%60;
  const n=inscritos(e.id).length;$('#hInsc').textContent=n?`${n} ${n>1?'pessoas interessadas':'pessoa interessada'}`:'Ninguém marcou interesse ainda';
  const b=$('#hBtn');b.hidden=!S.db;b.dataset.ev=e.id;const meu=(me()?.eventos||[]).includes(e.id);b.textContent=meu?'Interesse marcado ✓':'Tenho interesse';b.classList.toggle('on',meu);
@@ -612,14 +624,14 @@ setInterval(hero,30000);
 
 // ---------- eventos ----------
 function eventos(){
- const hoje=ymd(new Date());
- const lista=[...S.eventos].sort((a,b)=>{const pa=a.data<hoje,pb=b.data<hoje;if(pa!==pb)return pa?1:-1;return pa?b.data.localeCompare(a.data):(a.data+a.hora).localeCompare(b.data+b.hora)});
+ const lista=[...S.eventos].sort((a,b)=>{const pa=estado(a)==='fim',pb=estado(b)==='fim';if(pa!==pb)return pa?1:-1;return pa?fim(b)-fim(a):ini(a)-ini(b)});
  if(!lista.length){$('#evList').innerHTML=`<div class="empty">${S.live?'Nenhum evento ainda.':'Carregando…'}</div>`;return}
  const meus=me()?.eventos||[];
  $('#evList').innerHTML=lista.map(e=>{
-  const ins=inscritos(e.id),past=e.data<hoje,meu=meus.includes(e.id);
+  const ins=inscritos(e.id),st=estado(e),past=st==='fim',meu=meus.includes(e.id);
   return `<article class="card${past?' past':''}">
-   <div class="ev-d">${esc(fmtD(e.data))}${e.hora?' · '+esc(e.hora):''}${past?' · encerrado':''}</div>
+   <div class="ev-d">${esc(faixa(e))}</div>
+   <div class="small" style="margin:4px 0 6px;color:${st==='aberto'?'var(--gold)':'var(--mut)'}">${st==='aberto'?'● Aberto agora':st==='breve'?'○ Começa em breve':'Encerrado'}</div>
    <h3>${esc(e.titulo)}</h3>
    ${e.descricao?`<p class="muted" style="margin:6px 0 0;white-space:pre-line">${esc(e.descricao)}</p>`:''}
    <div class="small muted" style="margin-top:12px">${ins.length} interessado${ins.length===1?'':'s'}</div>
@@ -657,15 +669,16 @@ document.addEventListener('click',async e=>{
 });
 
 $('#fEv').addEventListener('submit',async e=>{e.preventDefault();if(!S.owner)return;
- const ev={titulo:$('#evTit').value.trim(),data:$('#evData').value,hora:$('#evHora').value,descricao:$('#evDesc').value.trim(),criado:Date.now()};
- if(!ev.titulo||!ev.data)return;
- try{await S.db.doc('eventos/'+uid()).set(ev);e.target.reset();$('#evHora').value='20:00';toast('Evento criado! 🎄')}catch(err){falhou()}});
+ const ev={titulo:$('#evTit').value.trim(),data:$('#evData').value,hora:$('#evHora').value||'00:00',dataFim:$('#evDataFim').value,horaFim:$('#evHoraFim').value||'23:59',descricao:$('#evDesc').value.trim(),criado:Date.now()};
+ if(!ev.titulo||!ev.data||!ev.dataFim)return;
+ if(fim(ev)<ini(ev))return toast('A data de fim tem que ser depois do início 😉');
+ try{await S.db.doc('eventos/'+uid()).set(ev);e.target.reset();$('#evHora').value='00:00';$('#evHoraFim').value='23:59';toast('Evento criado! 🎄')}catch(err){falhou()}});
 
 // ---------- calendário ----------
 let mes=new Date();mes.setDate(1);
 function itensDoDia(d){
  const k=ymd(d),md=k.slice(5),out=[];
- S.eventos.filter(e=>e.data===k).forEach(e=>out.push({c:'ev',t:e.titulo+(e.hora?' · '+e.hora:'')}));
+ S.eventos.filter(e=>k>=e.data&&k<=(e.dataFim||e.data)).forEach(e=>{const f=e.dataFim||e.data;out.push({c:'ev',t:e.titulo+(f===e.data?(e.hora?' · '+e.hora:''):k===e.data?' (início · '+(e.hora||'00:00')+')':k===f?' (fim · '+(e.horaFim||'23:59')+')':' (rolando)')})});
  pessoas().filter(p=>p.aniv===md).forEach(p=>out.push({c:'an',t:'Aniversário de '+p.nick}));
  FIXAS.filter(f=>f[0]===md).forEach(f=>out.push({c:f[2],t:f[1]}));
  if(MOVEIS[k])out.push({c:MOVEIS[k][1],t:MOVEIS[k][0]});
