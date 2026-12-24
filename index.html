@@ -116,6 +116,13 @@ section.tab{display:none}section.tab.at{display:block}
 .form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));align-items:end}
 .form .full{grid-column:1/-1}
 .past{opacity:.55}
+.cgrp{grid-column:1/-1}
+.grps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px;margin:10px 0}
+.grp{background:var(--pn2);border:1px solid var(--ln);padding:12px;display:grid;gap:8px;align-content:start;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.grp.meu{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.grp .gt{display:flex;justify-content:space-between;align-items:baseline}.grp .gt b{font-family:"Chakra Petch";font-size:18px}.grp .gt span{color:var(--mut);font-size:14px}
+.grp .chips{margin:0}.chip.vago{border-style:dashed;color:var(--mut);opacity:.6}
+.mv{min-height:28px;width:auto;padding:0 4px;font-size:13px;border-radius:99px;background:transparent;border:1px solid var(--ln)}
 .panel{background:linear-gradient(180deg,var(--pn2),var(--pn));border:1px solid var(--ln);border-radius:16px;padding:18px;margin-bottom:20px}
 .panel h3{font-size:20px;margin-bottom:12px;color:var(--gold)}
 .empty{border:1px dashed var(--ln);border-radius:16px;padding:28px;text-align:center;color:var(--mut)}
@@ -133,6 +140,9 @@ section.tab{display:none}section.tab.at{display:block}
       <div><label for="evHoraFim">Hora de fim</label><input id="evHoraFim" type="time" value="23:59"></div>
       <div class="full"><label for="evDesc">Descrição</label><textarea id="evDesc" rows="2" maxlength="500" placeholder="O que vai rolar, regras, premiação…"></textarea></div>
       <div class="full"><label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px"><input id="evSemInsc" type="checkbox" style="width:22px;min-height:22px;height:22px"> Sem inscrição (esconder o botão “Tenho interesse”)</label></div>
+      <div><label for="evGrupos">Grupos (opcional)</label><input id="evGrupos" type="number" min="0" max="12" value="0" placeholder="0 = sem grupos"></div>
+      <div><label for="evPorGrupo">Vagas por grupo</label><input id="evPorGrupo" type="number" min="1" max="20" value="4"></div>
+      <div class="full small muted" style="margin-top:-4px">Com grupos, a galera escolhe em qual grupo entrar quando marca interesse. Deixe 0 pra um evento normal.</div>
       <div><button class="btn" type="submit">Criar evento</button></div>
     </form>
   </div>
@@ -425,6 +435,7 @@ html{scroll-padding-top:80px}
     <li>Na aba <b>Eventos</b> ficam todos os eventos do clã, com data, horário e o que vai rolar.</li>
     <li>Vai participar? Clique em <b>Tenho interesse</b>. O botão muda pra <b>Interesse marcado ✓</b> e seu nick aparece na lista.</li>
     <li>Mudou de ideia? Clique de novo no botão e sua inscrição sai.</li>
+    <li>Alguns eventos têm <b>grupos</b> (tipo Grupo 1, Grupo 2…). Nesses, em vez de “Tenho interesse”, clique em <b>Entrar neste grupo</b> no grupo que você quer. Dá pra trocar de grupo ou sair a qualquer momento, enquanto tiver vaga.</li>
   </ol><p>Só quem marca interesse entra nos sorteios e nos presentes dos eventos. 😉</p><a class="btn go" href="#eventos">Ir pros Eventos</a></div>
 
   <div class="hs" id="h-cal"><h3>3. Calendário</h3><ol>
@@ -496,6 +507,7 @@ html{scroll-padding-top:80px}
   <div class="hs dono-only"><h3>👑 Só pro líder</h3><ol>
     <li><b>Criar evento:</b> na aba Eventos, preencha o nome, a data e hora de início, a data e hora de fim, e clique em Criar evento. As inscrições ficam abertas até o fim.</li>
     <li><b>Inscrever alguém sem conta:</b> no card do evento, escreva o nick e clique em Inscrever.</li>
+    <li><b>Evento com grupos:</b> ao criar, coloque quantos <b>Grupos</b> e quantas <b>Vagas por grupo</b>. A galera escolhe o grupo sozinha. No card, você pode mudar alguém de grupo pelo botãozinho <b>↔</b> do lado do nick.</li>
     <li><b>Puxar inscritos de outro evento:</b> no card do evento novo, escolha o evento antigo na lista “Puxar inscritos de outro evento…” e clique em Puxar. Quem já estiver na lista não repete.</li>
     <li><b>Tirar alguém da lista:</b> clique no <b>×</b> do lado do nick. Só você vê esse ×.</li>
     <li><b>Evento sem inscrição:</b> marque “Sem inscrição” ao criar, ou use o botão “Esconder botão Tenho interesse” no card. A galera para de ver o botão e a lista, mas você continua vendo.</li>
@@ -622,7 +634,7 @@ function hero(){
  $('#cLbl').textContent=st==='breve'?'Começa em':'Termina em';
  const ms=Math.max(0,alvo-new Date());$('#cD').textContent=Math.floor(ms/864e5);$('#cH').textContent=Math.floor(ms/36e5)%24;$('#cM').textContent=Math.floor(ms/6e4)%60;
  const n=inscritos(e.id).length;$('#hInsc').textContent=e.semInsc?'':n?`${n} ${n>1?'pessoas interessadas':'pessoa interessada'}`:'Ninguém marcou interesse ainda';
- const b=$('#hBtn');b.hidden=!S.db||!!e.semInsc;b.dataset.ev=e.id;const meu=(me()?.eventos||[]).includes(e.id);b.textContent=meu?'Interesse marcado ✓':'Tenho interesse';b.classList.toggle('on',meu);
+ const b=$('#hBtn');b.hidden=!S.db||!!e.semInsc;b.dataset.ev=e.id;const meu=(me()?.eventos||[]).includes(e.id);b.textContent=e.grupos>0?(meu?'Ver meu grupo ✓':'Escolher meu grupo'):(meu?'Interesse marcado ✓':'Tenho interesse');b.classList.toggle('on',meu);
 }
 setInterval(hero,30000);
 
@@ -633,32 +645,66 @@ function eventos(){
  const meus=me()?.eventos||[];
  $('#evList').innerHTML=lista.map(e=>{
   const ins=inscritos(e.id),st=estado(e),past=st==='fim',meu=meus.includes(e.id);
-  return `<article class="card${past?' past':''}">
+  return `<article class="card${past?' past':''}${e.grupos>0?' cgrp':''}" data-evcard="${esc(e.id)}">
    <div class="ev-d">${esc(faixa(e))}</div>
    <div class="small" style="margin:4px 0 6px;color:${st==='aberto'?'var(--gold)':'var(--mut)'}">${st==='aberto'?'● Aberto agora':st==='breve'?'○ Começa em breve':'Encerrado'}</div>
    <h3>${esc(e.titulo)}</h3>
    ${e.descricao?`<p class="muted" style="margin:6px 0 0;white-space:pre-line">${esc(e.descricao)}</p>`:''}
-   ${e.semInsc&&!S.owner?'':`<div class="small muted" style="margin-top:12px">${ins.length} interessado${ins.length===1?'':'s'}${e.semInsc?' · sem inscrição (só você vê isso)':''}</div>
+   ${e.grupos>0&&!(e.semInsc&&!S.owner)?gruposH(e,ins,past):''}
+   ${e.grupos>0||(e.semInsc&&!S.owner)?'':`<div class="small muted" style="margin-top:12px">${ins.length} interessado${ins.length===1?'':'s'}${e.semInsc?' · sem inscrição (só você vê isso)':''}</div>
    <div class="chips">${ins.map(p=>`<span class="chip">${esc(p.nick)}${S.owner?`<button data-${p.tipo==='x'?'rmx':'rmm'}="${esc(p.id)}" data-ev="${esc(e.id)}" aria-label="Tirar ${esc(p.nick)} da lista" title="Tirar da lista">×</button>`:''}</span>`).join('')||'<span class="muted small">Ninguém ainda</span>'}</div>`}
-   ${!past&&S.db&&!e.semInsc?`<button class="btn${meu?' on':''}" data-int="${esc(e.id)}">${meu?'Interesse marcado ✓':'Tenho interesse'}</button>`:''}
+   ${!past&&S.db&&!e.semInsc&&!(e.grupos>0)?`<button class="btn${meu?' on':''}" data-int="${esc(e.id)}">${meu?'Interesse marcado ✓':'Tenho interesse'}</button>`:''}
    ${S.owner?`<div class="row" style="margin-top:12px"><input placeholder="Inscrever alguém pelo nick" data-addin="${esc(e.id)}" aria-label="Nick para inscrever"><button data-add="${esc(e.id)}" style="flex:0 0 auto">Inscrever</button><button data-del="${esc(e.id)}" style="flex:0 0 auto;color:var(--bad)">Apagar evento</button></div>
    <div class="row" style="margin-top:8px"><select data-cpsel="${esc(e.id)}" aria-label="Evento de onde puxar os inscritos"><option value="">Puxar inscritos de outro evento…</option>${S.eventos.filter(x=>x.id!==e.id).sort((a,b)=>ini(b)-ini(a)).map(x=>`<option value="${esc(x.id)}">${esc(x.titulo)} (${inscritos(x.id).length})</option>`).join('')}</select><button data-cp="${esc(e.id)}" style="flex:0 0 auto">Puxar</button></div>
    <div class="row" style="margin-top:8px"><button data-tins="${esc(e.id)}" style="flex:0 0 auto">${e.semInsc?'Mostrar botão “Tenho interesse”':'Esconder botão “Tenho interesse”'}</button></div>`:''}
   </article>`}).join('');
 }
 
+const semG=(g,ev)=>{const c={...(g&&typeof g==='object'?g:{})};delete c[ev];return c};
+const limpaG=(g,evs)=>{const c={};for(const[k,v]of Object.entries(g&&typeof g==='object'?g:{}))if(evs.has(k))c[k]=v;return c};
+const grupoDe=(p,evId)=>{const v=p&&p.grupos&&p.grupos[evId];return Number.isInteger(v)?v:-1};
+async function entrarGrupo(evId,gi){
+ if(!S.db||!S.myId)return toast('Entre com o Google (lá no topo) pra escolher um grupo.');
+ const m=me();if(!m?.nick){location.hash='perfil';$('#meNick').focus();return toast('Primeiro coloque seu nick no perfil 😉')}
+ const e=S.eventos.find(x=>x.id===evId);if(!e)return;
+ const ev=new Set(m.eventos||[]),g={...(m.grupos||{})};
+ if(gi<0){ev.delete(evId);delete g[evId]}
+ else{const n=inscritos(evId).filter(p=>grupoDe(p,evId)===gi&&p.id!==S.myId).length;if(n>=(e.porGrupo||4))return toast('Esse grupo já tá cheio 😢 Escolhe outro!');ev.add(evId);g[evId]=gi}
+ try{await S.db.doc('membros/'+S.myId).set({nick:m.nick,aniv:m.aniv||'',eventos:[...ev],grupos:g,em:Date.now()});toast(gi<0?'Você saiu do grupo':'Você entrou no Grupo '+(gi+1)+'! 🎉')}catch(err){falhou()}
+}
+async function moverGrupo(pid,tipo,evId,gi){
+ const p=(tipo==='x'?S.extras:S.membros).find(x=>x.id===pid);if(!p)return;const{id,...d}=p;
+ const g={...(p.grupos||{})};if(gi<0)delete g[evId];else g[evId]=gi;
+ const evs=new Set(p.eventos||[]);evs.add(evId);
+ try{await S.db.doc((tipo==='x'?'extras/':'membros/')+id).set({...d,eventos:[...evs],grupos:g});toast(gi<0?p.nick+' ficou sem grupo':p.nick+' foi pro Grupo '+(gi+1))}catch(err){falhou()}
+}
+function gruposH(e,ins,past){
+ const n=e.grupos,cap=e.porGrupo||4,meuG=S.myId?grupoDe(me(),e.id):-1,eu=S.myId&&(me()?.eventos||[]).includes(e.id);
+ const opt=(p,tipo,g)=>S.owner?`<select class="mv" data-mv="${esc(p.id)}" data-tipo="${tipo}" data-ev="${esc(e.id)}" aria-label="Mover ${esc(p.nick)}"><option value="">↔</option>${Array.from({length:n},(_,i)=>i===g?'':`<option value="${i}">Grupo ${i+1}</option>`).join('')}${g>=0?'<option value="-1">Sem grupo</option>':''}</select>`:'';
+ const chip=(p,g)=>`<span class="chip">${esc(p.nick)}${opt(p,p.tipo,g)}${S.owner?`<button data-${p.tipo==='x'?'rmx':'rmm'}="${esc(p.id)}" data-ev="${esc(e.id)}" aria-label="Tirar ${esc(p.nick)} da lista" title="Tirar da lista">×</button>`:''}</span>`;
+ let h=`<div class="small muted" style="margin-top:12px">${ins.length} inscrito${ins.length===1?'':'s'} · ${n} grupo${n>1?'s':''} de ${cap}${e.semInsc?' · sem inscrição (só você vê isso)':''}</div><div class="grps">`;
+ for(let i=0;i<n;i++){const L=ins.filter(p=>grupoDe(p,e.id)===i),cheio=L.length>=cap;
+  h+=`<div class="grp${meuG===i?' meu':''}"><div class="gt"><b>Grupo ${i+1}</b><span>${L.length}/${cap}</span></div><div class="chips">${L.map(p=>chip(p,i)).join('')}${Array.from({length:Math.max(0,cap-L.length)},()=>'<span class="chip vago">vago</span>').join('')}</div>
+   ${!past&&S.db&&!e.semInsc?(meuG===i?`<button data-gsair="${esc(e.id)}">Sair do grupo</button>`:cheio?'<span class="small muted">Grupo cheio</span>':`<button class="btn" data-gin="${esc(e.id)}" data-g="${i}">${meuG>=0?'Trocar pra cá':'Entrar neste grupo'}</button>`):''}</div>`}
+ h+='</div>';
+ const sem=ins.filter(p=>{const g=grupoDe(p,e.id);return g<0||g>=n});
+ if(sem.length)h+=`<div class="small muted" style="margin-top:10px">Marcaram interesse, mas ainda sem grupo:</div><div class="chips">${sem.map(p=>chip(p,-1)).join('')}</div>`;
+ if(eu&&meuG<0&&!past)h+='<div class="small" style="color:var(--gold)">Você tá na lista! Escolha um grupo acima 👆</div>';
+ return h;
+}
 async function interesse(evId){
+ const eG=S.eventos.find(x=>x.id===evId);if(eG&&eG.grupos>0){location.hash='eventos';setTimeout(()=>document.querySelector(`[data-evcard="${CSS.escape(evId)}"]`)?.scrollIntoView({behavior:'smooth'}),50);return toast('Escolha o seu grupo no card do evento 👇')}
  if(!S.db||!S.myId)return toast('Entre com o Google (lá no topo) pra se inscrever.');
  const m=me();if(!m?.nick){location.hash='perfil';$('#meNick').focus();return toast('Primeiro coloque seu nick no perfil 😉')}
  const ev=new Set(m.eventos||[]);ev.has(evId)?ev.delete(evId):ev.add(evId);
- try{await S.db.doc('membros/'+S.myId).set({nick:m.nick,aniv:m.aniv||'',eventos:[...ev],em:Date.now()});toast(ev.has(evId)?'Interesse marcado! 🎉':'Interesse removido')}catch(e){falhou()}
+ try{await S.db.doc('membros/'+S.myId).set({nick:m.nick,aniv:m.aniv||'',eventos:[...ev],grupos:limpaG(m.grupos,ev),em:Date.now()});toast(ev.has(evId)?'Interesse marcado! 🎉':'Interesse removido')}catch(e){falhou()}
 }
 
 async function addManual(evId,nick){
  nick=nick.trim();if(!nick)return;
  let x=S.extras.find(p=>p.nick.toLowerCase()===nick.toLowerCase());
  const id=x?.id||slug(nick),ev=new Set(x?.eventos||[]);ev.add(evId);
- try{await S.db.doc('extras/'+id).set({nick:x?.nick||nick,aniv:x?.aniv||'',eventos:[...ev]});toast(nick+' inscrito(a)!')}catch(e){falhou()}
+ try{await S.db.doc('extras/'+id).set({nick:x?.nick||nick,aniv:x?.aniv||'',eventos:[...ev],grupos:x?.grupos||{}});toast(nick+' inscrito(a)!')}catch(e){falhou()}
 }
 
 document.addEventListener('click',async e=>{
@@ -668,8 +714,10 @@ document.addEventListener('click',async e=>{
  if(t.dataset.add){const inp=document.querySelector(`[data-addin="${CSS.escape(t.dataset.add)}"]`);await addManual(t.dataset.add,inp.value);inp.value=''}
  if(t.dataset.del){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Clique de novo pra apagar';return}
   try{await S.db.doc('eventos/'+t.dataset.del).delete();toast('Evento apagado')}catch(err){falhou()}}
+ if(t.dataset.gin){entrarGrupo(t.dataset.gin,+t.dataset.g);return}
+ if(t.dataset.gsair){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Clique de novo pra sair';return}entrarGrupo(t.dataset.gsair,-1);return}
  if(t.dataset.rmm){const m=S.membros.find(p=>p.id===t.dataset.rmm);if(!m)return;const{id,...d}=m;
-  try{await S.db.doc('membros/'+m.id).set({...d,eventos:(m.eventos||[]).filter(i=>i!==t.dataset.ev)});toast(m.nick+' saiu da lista')}catch(err){falhou()}}
+  try{await S.db.doc('membros/'+m.id).set({...d,eventos:(m.eventos||[]).filter(i=>i!==t.dataset.ev),grupos:semG(m.grupos,t.dataset.ev)});toast(m.nick+' saiu da lista')}catch(err){falhou()}}
  if(t.dataset.tins){const ev=S.eventos.find(x=>x.id===t.dataset.tins);if(!ev)return;const{id,...d}=ev;
   try{await S.db.doc('eventos/'+id).set({...d,semInsc:!ev.semInsc});toast(ev.semInsc?'Botão “Tenho interesse” voltou':'Botão “Tenho interesse” escondido')}catch(err){falhou()}}
  if(t.dataset.cp){const dest=t.dataset.cp,src=document.querySelector(`[data-cpsel="${CSS.escape(dest)}"]`)?.value;
@@ -680,16 +728,17 @@ document.addEventListener('click',async e=>{
   for(const p of novos){const{id,tipo,...d}=p;try{await S.db.doc((tipo==='x'?'extras/':'membros/')+id).set({...d,eventos:[...(p.eventos||[]),dest]});ok++}catch(err){}}
   t.disabled=false;toast(`${ok} pessoa${ok===1?'':'s'} puxada${ok===1?'':'s'} pra lista! 🎉`)}
  if(t.dataset.rmx){const x=S.extras.find(p=>p.id===t.dataset.rmx);if(!x)return;
-  try{await S.db.doc('extras/'+x.id).set({nick:x.nick,aniv:x.aniv||'',eventos:(x.eventos||[]).filter(i=>i!==t.dataset.ev)})}catch(err){falhou()}}
+  try{await S.db.doc('extras/'+x.id).set({nick:x.nick,aniv:x.aniv||'',eventos:(x.eventos||[]).filter(i=>i!==t.dataset.ev),grupos:semG(x.grupos,t.dataset.ev)})}catch(err){falhou()}}
  if(t.dataset.rmex){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.lastChild.textContent='?';return}
   try{await S.db.doc('extras/'+t.dataset.rmex).delete()}catch(err){falhou()}}
 });
 
+document.addEventListener('change',e=>{const s=e.target;if(!s.dataset||!s.dataset.mv||s.value==='')return;moverGrupo(s.dataset.mv,s.dataset.tipo,s.dataset.ev,+s.value)});
 $('#fEv').addEventListener('submit',async e=>{e.preventDefault();if(!S.owner)return;
- const ev={titulo:$('#evTit').value.trim(),data:$('#evData').value,hora:$('#evHora').value||'00:00',dataFim:$('#evDataFim').value,horaFim:$('#evHoraFim').value||'23:59',descricao:$('#evDesc').value.trim(),semInsc:$('#evSemInsc').checked,criado:Date.now()};
+ const ev={titulo:$('#evTit').value.trim(),data:$('#evData').value,hora:$('#evHora').value||'00:00',dataFim:$('#evDataFim').value,horaFim:$('#evHoraFim').value||'23:59',descricao:$('#evDesc').value.trim(),semInsc:$('#evSemInsc').checked,grupos:Math.max(0,Math.min(12,parseInt($('#evGrupos').value,10)||0)),porGrupo:Math.max(1,Math.min(20,parseInt($('#evPorGrupo').value,10)||4)),criado:Date.now()};
  if(!ev.titulo||!ev.data||!ev.dataFim)return;
  if(fim(ev)<ini(ev))return toast('A data de fim tem que ser depois do início 😉');
- try{await S.db.doc('eventos/'+uid()).set(ev);e.target.reset();$('#evHora').value='00:00';$('#evHoraFim').value='23:59';toast('Evento criado! 🎄')}catch(err){falhou()}});
+ try{await S.db.doc('eventos/'+uid()).set(ev);e.target.reset();$('#evHora').value='00:00';$('#evHoraFim').value='23:59';$('#evGrupos').value='0';$('#evPorGrupo').value='4';toast('Evento criado! 🎄')}catch(err){falhou()}});
 
 // ---------- calendário ----------
 let mes=new Date();mes.setDate(1);
@@ -771,11 +820,11 @@ function perfil(){
 $('#fMe').addEventListener('submit',async e=>{e.preventDefault();
  if(!S.db||!S.myId)return toast('Entre com o Google (lá no topo) pra salvar.');
  const nick=$('#meNick').value.trim(),dd=$('#meDia').value,mm=$('#meMes').value;if(!nick)return;
- try{await S.db.doc('membros/'+S.myId).set({nick,aniv:dd&&mm?mm+'-'+dd:'',eventos:me()?.eventos||[],em:Date.now()});toast('Perfil salvo! 💅');document.activeElement?.blur();}catch(err){falhou()}});
+ try{await S.db.doc('membros/'+S.myId).set({nick,aniv:dd&&mm?mm+'-'+dd:'',eventos:me()?.eventos||[],grupos:me()?.grupos||{},em:Date.now()});toast('Perfil salvo! 💅');document.activeElement?.blur();}catch(err){falhou()}});
 $('#fEx').addEventListener('submit',async e=>{e.preventDefault();
  const nick=$('#exNick').value.trim(),dd=$('#exDia').value,mm=$('#exMes').value;if(!nick)return;
  const x=S.extras.find(p=>p.nick.toLowerCase()===nick.toLowerCase());
- try{await S.db.doc('extras/'+(x?.id||slug(nick))).set({nick,aniv:dd&&mm?mm+'-'+dd:'',eventos:x?.eventos||[]});e.target.reset();toast(nick+' adicionado(a)!')}catch(err){falhou()}});
+ try{await S.db.doc('extras/'+(x?.id||slug(nick))).set({nick,aniv:dd&&mm?mm+'-'+dd:'',eventos:x?.eventos||[],grupos:x?.grupos||{}});e.target.reset();toast(nick+' adicionado(a)!')}catch(err){falhou()}});
 function extras(){$('#exList').innerHTML=S.extras.map(x=>`<span class="chip">${esc(x.nick)}${x.aniv?' · '+esc(x.aniv.split('-').reverse().join('/')):''}<button data-rmex="${esc(x.id)}" aria-label="Remover ${esc(x.nick)}">×</button></span>`).join('')}
 
 function render(){hero();eventos();calendario();aniversarios();fonteOpts();historico();perfil();extras()}
