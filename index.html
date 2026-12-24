@@ -116,6 +116,11 @@ section.tab{display:none}section.tab.at{display:block}
 .form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));align-items:end}
 .form .full{grid-column:1/-1}
 .past{opacity:.55}
+.desc{margin:6px 0 0;white-space:pre-line}
+.desc.longa{display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
+.desc.longa.aberta{display:block}
+.lermais{min-height:36px;margin-top:6px;padding:0 12px;font-size:14px;border-radius:99px!important}
+#hDesc{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .cgrp{grid-column:1/-1}
 .grps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px;margin:10px 0}
 .grp{background:var(--pn2);border:1px solid var(--ln);padding:12px;display:grid;gap:8px;align-content:start;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
@@ -138,7 +143,7 @@ section.tab{display:none}section.tab.at{display:block}
       <div><label for="evHora">Hora de início</label><input id="evHora" type="time" value="00:00"></div>
       <div><label for="evDataFim">Data de fim</label><input id="evDataFim" type="date" required></div>
       <div><label for="evHoraFim">Hora de fim</label><input id="evHoraFim" type="time" value="23:59"></div>
-      <div class="full"><label for="evDesc">Descrição</label><textarea id="evDesc" rows="2" maxlength="500" placeholder="O que vai rolar, regras, premiação…"></textarea></div>
+      <div class="full"><label for="evDesc">Descrição</label><textarea id="evDesc" rows="8" maxlength="4000" placeholder="O que vai rolar, regras, premiação…"></textarea><div class="small muted" id="evDescN" style="text-align:right">0/4000</div></div>
       <div class="full"><label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px"><input id="evSemInsc" type="checkbox" style="width:22px;min-height:22px;height:22px"> Sem inscrição (esconder o botão “Tenho interesse”)</label></div>
       <div><label for="evGrupos">Grupos (opcional)</label><input id="evGrupos" type="number" min="0" max="12" value="0" placeholder="0 = sem grupos"></div>
       <div><label for="evPorGrupo">Vagas por grupo</label><input id="evPorGrupo" type="number" min="1" max="20" value="4"></div>
@@ -649,7 +654,7 @@ function eventos(){
    <div class="ev-d">${esc(faixa(e))}</div>
    <div class="small" style="margin:4px 0 6px;color:${st==='aberto'?'var(--gold)':'var(--mut)'}">${st==='aberto'?'● Aberto agora':st==='breve'?'○ Começa em breve':'Encerrado'}</div>
    <h3>${esc(e.titulo)}</h3>
-   ${e.descricao?`<p class="muted" style="margin:6px 0 0;white-space:pre-line">${esc(e.descricao)}</p>`:''}
+   ${e.descricao?`<p class="muted desc${e.descricao.length>320||e.descricao.split('\n').length>7?' longa':''}">${esc(e.descricao)}</p>${e.descricao.length>320||e.descricao.split('\n').length>7?`<button class="lermais" data-lermais="1">Ler tudo ▾</button>`:''}`:''}
    ${e.grupos>0&&!(e.semInsc&&!S.owner)?gruposH(e,ins,past):''}
    ${e.grupos>0||(e.semInsc&&!S.owner)?'':`<div class="small muted" style="margin-top:12px">${ins.length} interessado${ins.length===1?'':'s'}${e.semInsc?' · sem inscrição (só você vê isso)':''}</div>
    <div class="chips">${ins.map(p=>`<span class="chip">${esc(p.nick)}${S.owner?`<button data-${p.tipo==='x'?'rmx':'rmm'}="${esc(p.id)}" data-ev="${esc(e.id)}" aria-label="Tirar ${esc(p.nick)} da lista" title="Tirar da lista">×</button>`:''}</span>`).join('')||'<span class="muted small">Ninguém ainda</span>'}</div>`}
@@ -714,6 +719,7 @@ document.addEventListener('click',async e=>{
  if(t.dataset.add){const inp=document.querySelector(`[data-addin="${CSS.escape(t.dataset.add)}"]`);await addManual(t.dataset.add,inp.value);inp.value=''}
  if(t.dataset.del){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Clique de novo pra apagar';return}
   try{await S.db.doc('eventos/'+t.dataset.del).delete();toast('Evento apagado')}catch(err){falhou()}}
+ if(t.dataset.lermais){const p=t.previousElementSibling;const ab=p.classList.toggle('aberta');t.textContent=ab?'Mostrar menos ▴':'Ler tudo ▾';return}
  if(t.dataset.gin){entrarGrupo(t.dataset.gin,+t.dataset.g);return}
  if(t.dataset.gsair){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Clique de novo pra sair';return}entrarGrupo(t.dataset.gsair,-1);return}
  if(t.dataset.rmm){const m=S.membros.find(p=>p.id===t.dataset.rmm);if(!m)return;const{id,...d}=m;
@@ -733,12 +739,13 @@ document.addEventListener('click',async e=>{
   try{await S.db.doc('extras/'+t.dataset.rmex).delete()}catch(err){falhou()}}
 });
 
+$('#evDesc').addEventListener('input',e=>{$('#evDescN').textContent=e.target.value.length+'/4000'});
 document.addEventListener('change',e=>{const s=e.target;if(!s.dataset||!s.dataset.mv||s.value==='')return;moverGrupo(s.dataset.mv,s.dataset.tipo,s.dataset.ev,+s.value)});
 $('#fEv').addEventListener('submit',async e=>{e.preventDefault();if(!S.owner)return;
  const ev={titulo:$('#evTit').value.trim(),data:$('#evData').value,hora:$('#evHora').value||'00:00',dataFim:$('#evDataFim').value,horaFim:$('#evHoraFim').value||'23:59',descricao:$('#evDesc').value.trim(),semInsc:$('#evSemInsc').checked,grupos:Math.max(0,Math.min(12,parseInt($('#evGrupos').value,10)||0)),porGrupo:Math.max(1,Math.min(20,parseInt($('#evPorGrupo').value,10)||4)),criado:Date.now()};
  if(!ev.titulo||!ev.data||!ev.dataFim)return;
  if(fim(ev)<ini(ev))return toast('A data de fim tem que ser depois do início 😉');
- try{await S.db.doc('eventos/'+uid()).set(ev);e.target.reset();$('#evHora').value='00:00';$('#evHoraFim').value='23:59';$('#evGrupos').value='0';$('#evPorGrupo').value='4';toast('Evento criado! 🎄')}catch(err){falhou()}});
+ try{await S.db.doc('eventos/'+uid()).set(ev);e.target.reset();$('#evHora').value='00:00';$('#evHoraFim').value='23:59';$('#evGrupos').value='0';$('#evPorGrupo').value='4';$('#evDescN').textContent='0/4000';toast('Evento criado! 🎄')}catch(err){falhou()}});
 
 // ---------- calendário ----------
 let mes=new Date();mes.setDate(1);
