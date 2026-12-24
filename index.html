@@ -75,6 +75,7 @@ nav a.at{background:var(--pn2);color:var(--gold)}
       <h1 id="hTit">Carregando eventos…</h1>
       <div id="hData"></div>
       <p id="hDesc"></p>
+      <div id="hPrem"></div>
       <button class="btn" id="hBtn" hidden>Tenho interesse</button>
       <div class="cd">
         <div class="small muted" id="cLbl" style="margin-bottom:6px"></div>
@@ -116,6 +117,10 @@ section.tab{display:none}section.tab.at{display:block}
 .form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));align-items:end}
 .form .full{grid-column:1/-1}
 .past{opacity:.55}
+.prem{margin:10px 0 4px;padding:10px 14px;background:linear-gradient(135deg,rgba(43,255,58,.16),rgba(43,255,58,.04));border:1px solid rgba(43,255,58,.5);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.prem b{color:var(--gold);font-family:"Chakra Petch";font-size:17px}
+.prem ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:3px;font-size:15px}
+#hPrem .prem{max-width:460px;margin:0 0 16px}
 .desc{margin:6px 0 0;white-space:pre-line}
 .desc.longa{display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
 .desc.longa.aberta{display:block}
@@ -144,6 +149,7 @@ section.tab{display:none}section.tab.at{display:block}
       <div><label for="evDataFim">Data de fim</label><input id="evDataFim" type="date" required></div>
       <div><label for="evHoraFim">Hora de fim</label><input id="evHoraFim" type="time" value="23:59"></div>
       <div class="full"><label for="evDesc">Descrição</label><textarea id="evDesc" rows="8" maxlength="4000" placeholder="O que vai rolar, regras, premiação…"></textarea><div class="small muted" id="evDescN" style="text-align:right">0/4000</div></div>
+      <div class="full"><label for="evPremios">🏆 Premiação (opcional, um prêmio por linha)</label><textarea id="evPremios" rows="4" maxlength="600" placeholder="🥇 1º lugar: 110 pl&#10;🥈 2º lugar: 80 pl&#10;🥉 3º lugar: 50 pl"></textarea></div>
       <div class="full"><label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px"><input id="evSemInsc" type="checkbox" style="width:22px;min-height:22px;height:22px"> Sem inscrição (esconder o botão “Tenho interesse”)</label></div>
       <div><label for="evGrupos">Grupos (opcional)</label><input id="evGrupos" type="number" min="0" max="12" value="0" placeholder="0 = sem grupos"></div>
       <div><label for="evPorGrupo">Vagas por grupo</label><input id="evPorGrupo" type="number" min="1" max="20" value="4"></div>
@@ -512,6 +518,7 @@ html{scroll-padding-top:80px}
   <div class="hs dono-only"><h3>👑 Só pro líder</h3><ol>
     <li><b>Criar evento:</b> na aba Eventos, preencha o nome, a data e hora de início, a data e hora de fim, e clique em Criar evento. As inscrições ficam abertas até o fim.</li>
     <li><b>Inscrever alguém sem conta:</b> no card do evento, escreva o nick e clique em Inscrever.</li>
+    <li><b>Premiação:</b> ao criar ou editar um evento, escreva os prêmios no campo <b>🏆 Premiação</b>, um por linha. Eles aparecem num quadro verde no card do evento e no topo do site.</li>
     <li><b>Editar evento:</b> no card do evento, clique em <b>✏️ Editar evento</b>. O formulário lá em cima se preenche sozinho. Mude o que quiser e clique em <b>Salvar alterações</b>. Quem já se inscreveu continua inscrito.</li>
     <li><b>Evento com grupos:</b> ao criar, coloque quantos <b>Grupos</b> e quantas <b>Vagas por grupo</b>. A galera escolhe o grupo sozinha. No card, você pode mudar alguém de grupo pelo botãozinho <b>↔</b> do lado do nick.</li>
     <li><b>Puxar inscritos de outro evento:</b> no card do evento novo, escolha o evento antigo na lista “Puxar inscritos de outro evento…” e clique em Puxar. Quem já estiver na lista não repete.</li>
@@ -633,8 +640,8 @@ addEventListener('hashchange',rota);rota();
 // ---------- hero ----------
 function hero(){
  const e=proximos()[0];
- if(!e){$('#hTit').textContent=S.live?'Nenhum evento marcado ainda':'Carregando eventos…';$('#hData').textContent='';$('#hDesc').textContent=S.live?'Quando o líder criar um evento, ele aparece aqui com contagem regressiva.':'';$('#hBtn').hidden=true;$('#hInsc').textContent='';['cD','cH','cM'].forEach(i=>$('#'+i).textContent='–');$('#cLbl').textContent='';return}
- $('#hTit').textContent=e.titulo;$('#hData').textContent=faixa(e);$('#hDesc').textContent=e.descricao||'';
+ if(!e){$('#hPrem').innerHTML='';$('#hTit').textContent=S.live?'Nenhum evento marcado ainda':'Carregando eventos…';$('#hData').textContent='';$('#hDesc').textContent=S.live?'Quando o líder criar um evento, ele aparece aqui com contagem regressiva.':'';$('#hBtn').hidden=true;$('#hInsc').textContent='';['cD','cH','cM'].forEach(i=>$('#'+i).textContent='–');$('#cLbl').textContent='';return}
+ $('#hTit').textContent=e.titulo;$('#hData').textContent=faixa(e);$('#hPrem').innerHTML=premH(e.premios);$('#hDesc').textContent=e.descricao||'';
  const st=estado(e),alvo=st==='breve'?ini(e):fim(e);
  $('.kick').textContent=st==='breve'?'Próximo evento Renegade Mammoths':'Rolando agora no clã! 🔥';
  $('#cLbl').textContent=st==='breve'?'Começa em':'Termina em';
@@ -655,6 +662,7 @@ function eventos(){
    <div class="ev-d">${esc(faixa(e))}</div>
    <div class="small" style="margin:4px 0 6px;color:${st==='aberto'?'var(--gold)':'var(--mut)'}">${st==='aberto'?'● Aberto agora':st==='breve'?'○ Começa em breve':'Encerrado'}</div>
    <h3>${esc(e.titulo)}</h3>
+   ${premH(e.premios)}
    ${e.descricao?`<p class="muted desc${e.descricao.length>320||e.descricao.split('\n').length>7?' longa':''}">${esc(e.descricao)}</p>${e.descricao.length>320||e.descricao.split('\n').length>7?`<button class="lermais" data-lermais="1">Ler tudo ▾</button>`:''}`:''}
    ${e.grupos>0&&!(e.semInsc&&!S.owner)?gruposH(e,ins,past):''}
    ${e.grupos>0||(e.semInsc&&!S.owner)?'':`<div class="small muted" style="margin-top:12px">${ins.length} interessado${ins.length===1?'':'s'}${e.semInsc?' · sem inscrição (só você vê isso)':''}</div>
@@ -698,6 +706,8 @@ function gruposH(e,ins,past){
  if(eu&&meuG<0&&!past)h+='<div class="small" style="color:var(--gold)">Você tá na lista! Escolha um grupo acima 👆</div>';
  return h;
 }
+function premH(p){const L=String(p||'').split('\n').map(x=>x.trim()).filter(Boolean);if(!L.length)return'';
+ return `<div class="prem"><b>🏆 Premiação</b><ul>${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`}
 async function interesse(evId){
  const eG=S.eventos.find(x=>x.id===evId);if(eG&&eG.grupos>0){location.hash='eventos';setTimeout(()=>document.querySelector(`[data-evcard="${CSS.escape(evId)}"]`)?.scrollIntoView({behavior:'smooth'}),50);return toast('Escolha o seu grupo no card do evento 👇')}
  if(!S.db||!S.myId)return toast('Entre com o Google (lá no topo) pra se inscrever.');
@@ -744,7 +754,7 @@ document.addEventListener('click',async e=>{
 $('#evDesc').addEventListener('input',e=>{$('#evDescN').textContent=e.target.value.length+'/4000'});
 document.addEventListener('change',e=>{const s=e.target;if(!s.dataset||!s.dataset.mv||s.value==='')return;moverGrupo(s.dataset.mv,s.dataset.tipo,s.dataset.ev,+s.value)});
 $('#fEv').addEventListener('submit',async e=>{e.preventDefault();if(!S.owner)return;
- const ev={titulo:$('#evTit').value.trim(),data:$('#evData').value,hora:$('#evHora').value||'00:00',dataFim:$('#evDataFim').value,horaFim:$('#evHoraFim').value||'23:59',descricao:$('#evDesc').value.trim(),semInsc:$('#evSemInsc').checked,grupos:Math.max(0,Math.min(12,parseInt($('#evGrupos').value,10)||0)),porGrupo:Math.max(1,Math.min(20,parseInt($('#evPorGrupo').value,10)||4)),criado:Date.now()};
+ const ev={titulo:$('#evTit').value.trim(),data:$('#evData').value,hora:$('#evHora').value||'00:00',dataFim:$('#evDataFim').value,horaFim:$('#evHoraFim').value||'23:59',descricao:$('#evDesc').value.trim(),premios:$('#evPremios').value.trim(),semInsc:$('#evSemInsc').checked,grupos:Math.max(0,Math.min(12,parseInt($('#evGrupos').value,10)||0)),porGrupo:Math.max(1,Math.min(20,parseInt($('#evPorGrupo').value,10)||4)),criado:Date.now()};
  if(!ev.titulo||!ev.data||!ev.dataFim)return;
  if(editEv){const old=S.eventos.find(x=>x.id===editEv);if(old&&old.criado)ev.criado=old.criado;}
  if(fim(ev)<ini(ev))return toast('A data de fim tem que ser depois do início 😉');
@@ -755,7 +765,7 @@ function limpaForm(){editEv=null;$('#fEv').reset();$('#evHora').value='00:00';$(
  $('#evFormT').textContent='Criar evento (só o líder vê isso)';$('#evSubmit').textContent='Criar evento';$('#evCancel').hidden=true}
 function editarEvento(id){const e=S.eventos.find(x=>x.id===id);if(!e)return;editEv=id;
  $('#evTit').value=e.titulo||'';$('#evData').value=e.data||'';$('#evHora').value=e.hora||'00:00';$('#evDataFim').value=e.dataFim||e.data||'';$('#evHoraFim').value=e.horaFim||'23:59';
- $('#evDesc').value=e.descricao||'';$('#evDescN').textContent=(e.descricao||'').length+'/4000';$('#evSemInsc').checked=!!e.semInsc;$('#evGrupos').value=e.grupos||0;$('#evPorGrupo').value=e.porGrupo||4;
+ $('#evDesc').value=e.descricao||'';$('#evPremios').value=e.premios||'';$('#evDescN').textContent=(e.descricao||'').length+'/4000';$('#evSemInsc').checked=!!e.semInsc;$('#evGrupos').value=e.grupos||0;$('#evPorGrupo').value=e.porGrupo||4;
  $('#evFormT').textContent='✏️ Editando: '+(e.titulo||'evento');$('#evSubmit').textContent='Salvar alterações';$('#evCancel').hidden=false;
  $('#fEv').closest('.panel').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('#evTit').focus(),300)}
 $('#evCancel').onclick=limpaForm;
