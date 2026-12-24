@@ -136,7 +136,7 @@ section.tab{display:none}section.tab.at{display:block}
 <section class="tab" id="t-eventos">
   <div class="h2row"><h2>Eventos Renegade Mammoths</h2><span class="muted small">Marque interesse nos que você vai participar</span></div>
   <div class="panel dono-only">
-    <h3>Criar evento (só o líder vê isso)</h3>
+    <h3 id="evFormT">Criar evento (só o líder vê isso)</h3>
     <form id="fEv" class="form">
       <div class="full"><label for="evTit">Nome do evento</label><input id="evTit" required maxlength="80" placeholder="Ex.: Fashionframe natalino"></div>
       <div><label for="evData">Data de início</label><input id="evData" type="date" required></div>
@@ -148,7 +148,7 @@ section.tab{display:none}section.tab.at{display:block}
       <div><label for="evGrupos">Grupos (opcional)</label><input id="evGrupos" type="number" min="0" max="12" value="0" placeholder="0 = sem grupos"></div>
       <div><label for="evPorGrupo">Vagas por grupo</label><input id="evPorGrupo" type="number" min="1" max="20" value="4"></div>
       <div class="full small muted" style="margin-top:-4px">Com grupos, a galera escolhe em qual grupo entrar quando marca interesse. Deixe 0 pra um evento normal.</div>
-      <div><button class="btn" type="submit">Criar evento</button></div>
+      <div class="row" style="flex-wrap:wrap"><button class="btn" type="submit" id="evSubmit" style="flex:0 0 auto">Criar evento</button><button type="button" id="evCancel" hidden style="flex:0 0 auto">Cancelar edição</button></div>
     </form>
   </div>
   <div id="evList" class="grid"></div>
@@ -512,6 +512,7 @@ html{scroll-padding-top:80px}
   <div class="hs dono-only"><h3>👑 Só pro líder</h3><ol>
     <li><b>Criar evento:</b> na aba Eventos, preencha o nome, a data e hora de início, a data e hora de fim, e clique em Criar evento. As inscrições ficam abertas até o fim.</li>
     <li><b>Inscrever alguém sem conta:</b> no card do evento, escreva o nick e clique em Inscrever.</li>
+    <li><b>Editar evento:</b> no card do evento, clique em <b>✏️ Editar evento</b>. O formulário lá em cima se preenche sozinho. Mude o que quiser e clique em <b>Salvar alterações</b>. Quem já se inscreveu continua inscrito.</li>
     <li><b>Evento com grupos:</b> ao criar, coloque quantos <b>Grupos</b> e quantas <b>Vagas por grupo</b>. A galera escolhe o grupo sozinha. No card, você pode mudar alguém de grupo pelo botãozinho <b>↔</b> do lado do nick.</li>
     <li><b>Puxar inscritos de outro evento:</b> no card do evento novo, escolha o evento antigo na lista “Puxar inscritos de outro evento…” e clique em Puxar. Quem já estiver na lista não repete.</li>
     <li><b>Tirar alguém da lista:</b> clique no <b>×</b> do lado do nick. Só você vê esse ×.</li>
@@ -659,7 +660,7 @@ function eventos(){
    ${e.grupos>0||(e.semInsc&&!S.owner)?'':`<div class="small muted" style="margin-top:12px">${ins.length} interessado${ins.length===1?'':'s'}${e.semInsc?' · sem inscrição (só você vê isso)':''}</div>
    <div class="chips">${ins.map(p=>`<span class="chip">${esc(p.nick)}${S.owner?`<button data-${p.tipo==='x'?'rmx':'rmm'}="${esc(p.id)}" data-ev="${esc(e.id)}" aria-label="Tirar ${esc(p.nick)} da lista" title="Tirar da lista">×</button>`:''}</span>`).join('')||'<span class="muted small">Ninguém ainda</span>'}</div>`}
    ${!past&&S.db&&!e.semInsc&&!(e.grupos>0)?`<button class="btn${meu?' on':''}" data-int="${esc(e.id)}">${meu?'Interesse marcado ✓':'Tenho interesse'}</button>`:''}
-   ${S.owner?`<div class="row" style="margin-top:12px"><input placeholder="Inscrever alguém pelo nick" data-addin="${esc(e.id)}" aria-label="Nick para inscrever"><button data-add="${esc(e.id)}" style="flex:0 0 auto">Inscrever</button><button data-del="${esc(e.id)}" style="flex:0 0 auto;color:var(--bad)">Apagar evento</button></div>
+   ${S.owner?`<div class="row" style="margin-top:12px"><input placeholder="Inscrever alguém pelo nick" data-addin="${esc(e.id)}" aria-label="Nick para inscrever"><button data-add="${esc(e.id)}" style="flex:0 0 auto">Inscrever</button><button data-edev="${esc(e.id)}" style="flex:0 0 auto">✏️ Editar evento</button><button data-del="${esc(e.id)}" style="flex:0 0 auto;color:var(--bad)">Apagar evento</button></div>
    <div class="row" style="margin-top:8px"><select data-cpsel="${esc(e.id)}" aria-label="Evento de onde puxar os inscritos"><option value="">Puxar inscritos de outro evento…</option>${S.eventos.filter(x=>x.id!==e.id).sort((a,b)=>ini(b)-ini(a)).map(x=>`<option value="${esc(x.id)}">${esc(x.titulo)} (${inscritos(x.id).length})</option>`).join('')}</select><button data-cp="${esc(e.id)}" style="flex:0 0 auto">Puxar</button></div>
    <div class="row" style="margin-top:8px"><button data-tins="${esc(e.id)}" style="flex:0 0 auto">${e.semInsc?'Mostrar botão “Tenho interesse”':'Esconder botão “Tenho interesse”'}</button></div>`:''}
   </article>`}).join('');
@@ -719,6 +720,7 @@ document.addEventListener('click',async e=>{
  if(t.dataset.add){const inp=document.querySelector(`[data-addin="${CSS.escape(t.dataset.add)}"]`);await addManual(t.dataset.add,inp.value);inp.value=''}
  if(t.dataset.del){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Clique de novo pra apagar';return}
   try{await S.db.doc('eventos/'+t.dataset.del).delete();toast('Evento apagado')}catch(err){falhou()}}
+ if(t.dataset.edev){editarEvento(t.dataset.edev);return}
  if(t.dataset.lermais){const p=t.previousElementSibling;const ab=p.classList.toggle('aberta');t.textContent=ab?'Mostrar menos ▴':'Ler tudo ▾';return}
  if(t.dataset.gin){entrarGrupo(t.dataset.gin,+t.dataset.g);return}
  if(t.dataset.gsair){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Clique de novo pra sair';return}entrarGrupo(t.dataset.gsair,-1);return}
@@ -744,8 +746,19 @@ document.addEventListener('change',e=>{const s=e.target;if(!s.dataset||!s.datase
 $('#fEv').addEventListener('submit',async e=>{e.preventDefault();if(!S.owner)return;
  const ev={titulo:$('#evTit').value.trim(),data:$('#evData').value,hora:$('#evHora').value||'00:00',dataFim:$('#evDataFim').value,horaFim:$('#evHoraFim').value||'23:59',descricao:$('#evDesc').value.trim(),semInsc:$('#evSemInsc').checked,grupos:Math.max(0,Math.min(12,parseInt($('#evGrupos').value,10)||0)),porGrupo:Math.max(1,Math.min(20,parseInt($('#evPorGrupo').value,10)||4)),criado:Date.now()};
  if(!ev.titulo||!ev.data||!ev.dataFim)return;
+ if(editEv){const old=S.eventos.find(x=>x.id===editEv);if(old&&old.criado)ev.criado=old.criado;}
  if(fim(ev)<ini(ev))return toast('A data de fim tem que ser depois do início 😉');
- try{await S.db.doc('eventos/'+uid()).set(ev);e.target.reset();$('#evHora').value='00:00';$('#evHoraFim').value='23:59';$('#evGrupos').value='0';$('#evPorGrupo').value='4';$('#evDescN').textContent='0/4000';toast('Evento criado! 🎄')}catch(err){falhou()}});
+ const editando=editEv;
+ try{await S.db.doc('eventos/'+(editando||uid())).set(ev);limpaForm();toast(editando?'Evento atualizado! ✏️':'Evento criado! 🎄');if(editando)setTimeout(()=>document.querySelector(`[data-evcard="${CSS.escape(editando)}"]`)?.scrollIntoView({behavior:'smooth'}),100)}catch(err){falhou()}});
+let editEv=null;
+function limpaForm(){editEv=null;$('#fEv').reset();$('#evHora').value='00:00';$('#evHoraFim').value='23:59';$('#evGrupos').value='0';$('#evPorGrupo').value='4';$('#evDescN').textContent='0/4000';
+ $('#evFormT').textContent='Criar evento (só o líder vê isso)';$('#evSubmit').textContent='Criar evento';$('#evCancel').hidden=true}
+function editarEvento(id){const e=S.eventos.find(x=>x.id===id);if(!e)return;editEv=id;
+ $('#evTit').value=e.titulo||'';$('#evData').value=e.data||'';$('#evHora').value=e.hora||'00:00';$('#evDataFim').value=e.dataFim||e.data||'';$('#evHoraFim').value=e.horaFim||'23:59';
+ $('#evDesc').value=e.descricao||'';$('#evDescN').textContent=(e.descricao||'').length+'/4000';$('#evSemInsc').checked=!!e.semInsc;$('#evGrupos').value=e.grupos||0;$('#evPorGrupo').value=e.porGrupo||4;
+ $('#evFormT').textContent='✏️ Editando: '+(e.titulo||'evento');$('#evSubmit').textContent='Salvar alterações';$('#evCancel').hidden=false;
+ $('#fEv').closest('.panel').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('#evTit').focus(),300)}
+$('#evCancel').onclick=limpaForm;
 
 // ---------- calendário ----------
 let mes=new Date();mes.setDate(1);
